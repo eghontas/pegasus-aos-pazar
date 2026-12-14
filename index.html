@@ -108,7 +108,8 @@
       transition: all 0.18s ease;
     }
 
-    .btn:hover { border-color: var(--gold); transform: translateY(-1px); }
+    .btn:hover:not(:disabled) { border-color: var(--gold); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .btn-gold {
       background: linear-gradient(135deg, #d4af37, #b68c1d);
@@ -116,7 +117,7 @@
       border-color: transparent;
     }
 
-    .btn-gold:hover { filter: brightness(1.06); }
+    .btn-gold:hover:not(:disabled) { filter: brightness(1.06); }
 
     .btn-crimson {
       background: linear-gradient(135deg, #dc2626, #991b1b);
@@ -428,10 +429,10 @@
         <div class="card-header">
           <div>
             <div class="card-title">Eşleşen Oyunculara Gönderilecek E-Postalar</div>
-            <div class="card-subtitle">EmailJS ayarları girildiğinde e-postalar doğrudan gönderilir; ayar girilmezse mail taslağı açılır.</div>
+            <div class="card-subtitle">Eşleştirmeler gönderildiğinde mailler otomatik iletilir; eksik kalan olursa buradan tekrar deneyebilirsiniz.</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button id="sendAllEmailJsBtn" class="btn btn-success btn-sm" type="button">🚀 Tümünü EmailJS ile Gönder</button>
+            <button id="sendAllEmailJsBtn" class="btn btn-success btn-sm" type="button">🚀 Gönderilmeyenleri EmailJS ile Gönder</button>
           </div>
         </div>
         <div id="mailsContainer"></div>
@@ -472,10 +473,12 @@
         <div class="card-header">
           <div>
             <div class="card-title">👑 Admin Paneli — Eşleştirme ve Hesap Yönetimi</div>
-            <div class="card-subtitle" id="matchRunInfo">Eşleştirmeleri oluşturup gönderebilir, oyuncuları düzenleyebilir veya silebilirsiniz.</div>
+            <div class="card-subtitle" id="matchRunInfo">Eşleştirmeleri oluşturup kilitleyebilir ve mailleri otomatik gönderebilirsiniz.</div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <span id="lockStatusBadge" class="badge badge-info">🔓 Kilit Açık</span>
             <button id="sendMatchesBtn" class="btn btn-gold btn-sm" type="button">⚔️ Eşleştirmeleri Gönder</button>
+            <button id="toggleLockBtn" class="btn btn-sm hidden" type="button">🔓 Kilidi Aç</button>
             <button id="deleteTestAccountsBtn" class="btn btn-danger btn-sm" type="button">🧪 Test Hesaplarını Sil</button>
             <button id="clearAllSlotsAndMatchesBtn" class="btn btn-sm" type="button">🧹 Saatleri ve Maçları Sıfırla</button>
           </div>
@@ -540,6 +543,7 @@
         mert_khorne: ["17:30-20:30"]
       },
       matches: [],
+      matchesLocked: false,
       lastMatchRun: null,
       emailLogs: [],
       settings: {
@@ -557,6 +561,7 @@
     let currentUser = localStorage.getItem(SESSION_KEY) || null;
     let dbRef = null;
     let firebaseConnected = false;
+    let isSendingBatch = false;
 
     function isAdmin(username = currentUser) {
       return Boolean(username && ADMIN_USERS.includes(username));
@@ -589,6 +594,7 @@
         users,
         availability,
         matches,
+        matchesLocked: Boolean(raw.matchesLocked),
         lastMatchRun: raw.lastMatchRun || null,
         emailLogs: Array.isArray(raw.emailLogs) ? raw.emailLogs : [],
         settings: { ...base.settings, ...(raw.settings && typeof raw.settings === "object" ? raw.settings : {}) }
@@ -675,15 +681,20 @@
       }
     }
 
-    async function sendSingleEmailJs(logId) {
-      if (!isAdmin()) return;
+    async function sendSingleEmailJs(logId, { force = false } = {}) {
+      if (!isAdmin()) return false;
       const log = state.emailLogs.find((x) => x.id === logId);
-      if (!log) return;
+      if (!log) return false;
+
+      if (!force && log.status === "EmailJS ile Gönderildi") {
+        return true;
+      }
 
       const { emailjsServiceId, emailjsTemplateId, emailjsPublicKey } = state.settings;
       if (!log.toEmail) {
-        showNotice(`${log.toUsername} kullanıcısının e-posta adresi kayıtlı değil.`, "warn");
-        return;
+        log.status = "E-Posta Eksik";
+        persistState();
+        return false;
       }
 
       if (!emailjsServiceId || !emailjsTemplateId || !emailjsPublicKey || !window.emailjs) {
@@ -691,7 +702,7 @@
         window.open(mailtoUrl, "_blank");
         log.status = "Mail İstemcisi Açıldı";
         persistState();
-        return;
+        return true;
       }
 
       try {
@@ -706,28 +717,47 @@
         });
         log.status = "EmailJS ile Gönderildi";
         persistState();
-        showNotice(`${log.toEmail} adresine e-posta gönderildi.`, "success");
+        return true;
       } catch (err) {
         log.status = "Gönderim Hatası";
         persistState();
-        showNotice(`EmailJS gönderim hatası: ${err && err.text ? err.text : "Ayarları kontrol edin"}`, "warn");
+        return false;
       }
     }
 
-    async function sendAllEmailJs() {
-      if (!isAdmin()) return;
-      if (!state.emailLogs.length) {
-        showNotice("Gönderilecek eşleşme bildirimi bulunmuyor.", "warn");
-        return;
+    async function sendPendingEmailsAuto() {
+      if (!isAdmin() || isSendingBatch) return;
+      const pending = state.emailLogs.filter((x) => x.status !== "EmailJS ile Gönderildi");
+      if (!pending.length) return;
+
+      isSendingBatch = true;
+      let sentCount = 0;
+      let failCount = 0;
+
+      for (const item of pending) {
+        const ok = await sendSingleEmailJs(item.id, { force: false });
+        if (ok) sentCount += 1;
+        else failCount += 1;
       }
-      for (const item of state.emailLogs) {
-        await sendSingleEmailJs(item.id);
+
+      isSendingBatch = false;
+      if (failCount === 0 && sentCount > 0) {
+        showNotice(`Eşleşmeler kilitlendi ve ${sentCount} bildirim otomatik gönderildi.`, "success");
+      } else if (sentCount > 0) {
+        showNotice(`${sentCount} bildirim gönderildi, ${failCount} kayıtta hata oluştu.`, "warn");
+      } else {
+        showNotice("E-postalar gönderilemedi; EmailJS ayarlarını ve e-posta adreslerini kontrol edin.", "warn");
       }
     }
 
     async function sendMatches() {
       if (!isAdmin()) {
         showNotice("Eşleştirme gönderme yetkisi yalnızca admin hesabına aittir.", "warn");
+        return;
+      }
+
+      if (state.matchesLocked) {
+        showNotice("Eşleşmeler zaten kilitli. Yeni eşleştirme için önce kilidi açın veya sıfırlayın.", "warn");
         return;
       }
 
@@ -794,18 +824,26 @@
         }
       });
 
-      state.matches = newMatches;
-      state.emailLogs = emailLogs;
-      state.lastMatchRun = `${new Date().toLocaleString("tr-TR")}`;
-      persistState();
-
       if (!newMatches.length) {
-        showNotice("Eşleşecek uygun oyuncu çifti bulunamadı.", "warn");
+        showNotice("Eşleşecek uygun oyuncu çifti bulunamadı; kilit açılmadı.", "warn");
         return;
       }
 
-      showNotice(`${newMatches.length} adet eşleşme oluşturuldu, bildirimler gönderiliyor...`, "info");
-      await sendAllEmailJs();
+      state.matches = newMatches;
+      state.emailLogs = emailLogs;
+      state.matchesLocked = true;
+      state.lastMatchRun = `${new Date().toLocaleString("tr-TR")}`;
+      persistState();
+
+      showNotice(`${newMatches.length} maç oluşturuldu ve kilitlendi. E-postalar otomatik gönderiliyor...`, "info");
+      await sendPendingEmailsAuto();
+    }
+
+    function unlockMatches() {
+      if (!isAdmin()) return;
+      state.matchesLocked = false;
+      persistState();
+      showNotice("Eşleştirme kilidi açıldı.", "info");
     }
 
     function toggleSlot(slotId) {
@@ -887,9 +925,10 @@
       });
       state.matches = [];
       state.emailLogs = [];
+      state.matchesLocked = false;
       state.lastMatchRun = null;
       persistState();
-      showNotice("Tüm Pazar saat seçimleri ve eşleşmeler sıfırlandı.", "success");
+      showNotice("Tüm Pazar saat seçimleri, eşleşmeler ve kilit sıfırlandı.", "success");
     }
 
     function renderAuthOrApp() {
@@ -970,11 +1009,21 @@
     function renderMatches() {
       const info = document.getElementById("matchRunInfo");
       const container = document.getElementById("matchesContainer");
+      const lockBadge = document.getElementById("lockStatusBadge");
+      const sendBtn = document.getElementById("sendMatchesBtn");
+      const unlockBtn = document.getElementById("toggleLockBtn");
       if (!info || !container) return;
 
+      if (lockBadge) {
+        lockBadge.className = state.matchesLocked ? "badge badge-success" : "badge badge-info";
+        lockBadge.textContent = state.matchesLocked ? "🔒 Atama Kilitli" : "🔓 Kilit Açık";
+      }
+      if (sendBtn) sendBtn.disabled = state.matchesLocked;
+      if (unlockBtn) unlockBtn.classList.toggle("hidden", !state.matchesLocked);
+
       info.textContent = state.lastMatchRun
-        ? `Son gönderim: ${state.lastMatchRun} — Eşleştirmeleri oluşturup gönderebilir veya hesapları yönetebilirsiniz.`
-        : "Eşleştirmeleri oluşturup gönderebilir, oyuncuları düzenleyebilir veya silebilirsiniz.";
+        ? `Son gönderim: ${state.lastMatchRun} — ${state.matchesLocked ? "Atamalar kilitli." : "Atamalar açık."}`
+        : "Eşleştirmeleri oluşturup kilitleyebilir ve mailleri otomatik gönderebilirsiniz.";
 
       if (!state.matches.length) {
         container.innerHTML = `<div class="muted">Henüz oluşturulmuş eşleşme bulunmuyor. Aynı saat dilimini seçen en az 2 oyuncu olduğunda 'Eşleştirmeleri Gönder' ile maçlar oluşturulur.</div>`;
@@ -1002,12 +1051,12 @@
       }
 
       container.innerHTML = state.emailLogs.map((log) => {
-        const badgeClass =
-          log.status === "EmailJS ile Gönderildi"
-            ? "badge-success"
-            : log.status === "Gönderim Hatası"
-            ? "badge-warn"
-            : "badge-info";
+        const isSent = log.status === "EmailJS ile Gönderildi";
+        const badgeClass = isSent
+          ? "badge-success"
+          : log.status.includes("Hata") || log.status.includes("Eksik")
+          ? "badge-warn"
+          : "badge-info";
 
         return `
           <div class="match-card" style="margin-bottom:12px;">
@@ -1019,13 +1068,16 @@
             </div>
             <div style="font-size:0.88rem;margin-bottom:8px;"><strong>Konu:</strong> ${log.subject}</div>
             <pre style="white-space:pre-wrap;background:#090b10;padding:10px;border-radius:8px;border:1px solid var(--border);font-size:0.8rem;color:#cbd5e1;margin-bottom:10px;">${log.message}</pre>
-            <button class="btn btn-sm btn-success send-single-mail-btn" data-log-id="${log.id}" type="button">✉️ EmailJS ile Gönder</button>
+            <button class="btn btn-sm btn-success send-single-mail-btn" data-log-id="${log.id}" type="button" ${isSent ? "disabled" : ""}>${isSent ? "✅ Gönderildi" : "✉️ EmailJS ile Gönder"}</button>
           </div>
         `;
       }).join("");
 
       container.querySelectorAll(".send-single-mail-btn").forEach((btn) => {
-        btn.addEventListener("click", () => sendSingleEmailJs(btn.dataset.logId));
+        btn.addEventListener("click", async () => {
+          const ok = await sendSingleEmailJs(btn.dataset.logId, { force: true });
+          showNotice(ok ? "E-posta gönderildi." : "E-posta gönderilemedi.", ok ? "success" : "warn");
+        });
       });
     }
 
@@ -1178,7 +1230,8 @@
     });
 
     document.getElementById("sendMatchesBtn").addEventListener("click", sendMatches);
-    document.getElementById("sendAllEmailJsBtn").addEventListener("click", sendAllEmailJs);
+    document.getElementById("toggleLockBtn").addEventListener("click", unlockMatches);
+    document.getElementById("sendAllEmailJsBtn").addEventListener("click", sendPendingEmailsAuto);
 
     document.getElementById("deleteTestAccountsBtn").addEventListener("click", deleteTestAccounts);
     document.getElementById("clearAllSlotsAndMatchesBtn").addEventListener("click", clearAllSlotsAndMatches);
