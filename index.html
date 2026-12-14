@@ -4,72 +4,57 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pegasus Age of Sigmar Pazar Oyun Eşleşmeleri</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <style>
     :root {
-      --bg-dark: #0b0d12;
-      --bg-card: #131722;
-      --bg-card-hover: #191e2d;
-      --bg-input: #0e111a;
-      --border: #252c3d;
-      --border-gold: rgba(212, 175, 55, 0.35);
+      --bg-dark: #0b0c10;
+      --bg-card: #13161f;
+      --bg-card-hover: #1a1f2c;
+      --border: #272e3f;
+      --border-gold: rgba(212, 175, 55, 0.45);
       --gold: #d4af37;
-      --gold-light: #f0d269;
+      --gold-light: #f0d378;
       --crimson: #b91c1c;
-      --crimson-bright: #ef4444;
-      --emerald: #10b981;
-      --amber: #f59e0b;
-      --sky: #38bdf8;
-      --text: #f1f5f9;
-      --text-muted: #94a3b8;
-      --radius: 14px;
+      --text: #eef1f6;
+      --text-muted: #9aa4b8;
+      --success: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --info: #38bdf8;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background:
-        radial-gradient(circle at 15% 10%, rgba(185, 28, 28, 0.14), transparent 42%),
-        radial-gradient(circle at 85% 15%, rgba(212, 175, 55, 0.12), transparent 45%),
+        radial-gradient(circle at top right, rgba(185, 28, 28, 0.14), transparent 36%),
+        radial-gradient(circle at top left, rgba(212, 175, 55, 0.12), transparent 32%),
         var(--bg-dark);
       color: var(--text);
       min-height: 100vh;
       line-height: 1.5;
     }
 
-    h1, h2, h3, .font-display {
-      font-family: 'Cinzel', Georgia, serif;
-      letter-spacing: 0.03em;
-    }
+    .container { max-width: 1220px; margin: 0 auto; padding: 24px 16px 64px; }
 
-    .container {
-      max-width: 1220px;
-      margin: 0 auto;
-      padding: 24px 18px 64px;
-    }
-
-    header.top-bar {
+    .top-bar {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
       gap: 16px;
-      padding: 18px 22px;
-      background: linear-gradient(135deg, rgba(19, 23, 34, 0.96), rgba(15, 18, 28, 0.96));
+      background: linear-gradient(135deg, rgba(19, 22, 31, 0.96), rgba(27, 32, 46, 0.96));
       border: 1px solid var(--border-gold);
-      border-radius: var(--radius);
+      border-radius: 16px;
+      padding: 20px 24px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-      margin-bottom: 24px;
+      margin-bottom: 20px;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
+    .brand { display: flex; align-items: center; gap: 14px; }
 
     .brand-emblem {
       width: 48px;
@@ -83,22 +68,10 @@
       color: var(--gold-light);
     }
 
-    .brand h1 {
-      font-size: 1.35rem;
-      color: var(--gold-light);
-    }
+    .brand h1 { font-size: 1.35rem; color: var(--gold-light); }
+    .brand p { font-size: 0.85rem; color: var(--text-muted); }
 
-    .brand p {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-    }
-
-    .top-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
+    .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
     .sync-badge {
       display: inline-flex;
@@ -135,107 +108,79 @@
       transition: all 0.18s ease;
     }
 
-    .btn:hover {
-      border-color: var(--gold);
-      transform: translateY(-1px);
-    }
+    .btn:hover { border-color: var(--gold); transform: translateY(-1px); }
 
     .btn-gold {
-      background: linear-gradient(135deg, #c59b27, #e5be46);
-      color: #0b0d12;
-      border: none;
+      background: linear-gradient(135deg, #d4af37, #b68c1d);
+      color: #0b0c10;
+      border-color: transparent;
     }
 
-    .btn-gold:hover {
-      background: linear-gradient(135deg, #d4af37, #f5d775);
-    }
+    .btn-gold:hover { filter: brightness(1.06); }
 
     .btn-crimson {
-      background: linear-gradient(135deg, #991b1b, #dc2626);
+      background: linear-gradient(135deg, #dc2626, #991b1b);
       color: #fff;
-      border: 1px solid rgba(248, 113, 113, 0.4);
+      border-color: transparent;
     }
 
-    .btn-emerald {
+    .btn-success {
       background: rgba(16, 185, 129, 0.16);
       color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.4);
+      border-color: rgba(16, 185, 129, 0.4);
     }
 
-    .btn-sm {
-      padding: 6px 11px;
-      font-size: 0.8rem;
-      border-radius: 8px;
-    }
+    .btn-sm { padding: 6px 11px; font-size: 0.8rem; border-radius: 8px; }
 
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     }
 
-    .auth-wrapper {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 22px;
-      align-items: start;
-    }
-
-    @media (max-width: 900px) {
-      .auth-wrapper { grid-template-columns: 1fr; }
-    }
-
-    .hero-banner {
-      padding: 28px;
-      border-radius: var(--radius);
-      background:
-        linear-gradient(135deg, rgba(185, 28, 28, 0.22), rgba(19, 23, 34, 0.94) 55%),
-        var(--bg-card);
-      border: 1px solid var(--border-gold);
-      margin-bottom: 18px;
-    }
-
-    .hero-banner .tag {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      background: rgba(212, 175, 55, 0.15);
-      color: var(--gold-light);
-      border: 1px solid var(--border-gold);
-      margin-bottom: 12px;
-    }
-
-    .hero-banner h2 {
-      font-size: 1.55rem;
-      color: var(--gold-light);
-      margin-bottom: 8px;
-    }
-
-    .hero-banner p {
-      color: var(--text-muted);
-      font-size: 0.95rem;
-    }
-
-    .tabs {
+    .card-header {
       display: flex;
-      gap: 8px;
-      margin-bottom: 18px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
       flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
     }
+
+    .card-title { font-size: 1.08rem; font-weight: 700; color: var(--gold-light); }
+    .card-subtitle { font-size: 0.84rem; color: var(--text-muted); }
+
+    .auth-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 20px; }
+
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 0.84rem; font-weight: 600; color: #cbd5e1; margin-bottom: 6px; }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0d1017;
+      color: var(--text);
+      font-size: 0.92rem;
+      font-family: inherit;
+    }
+
+    textarea { min-height: 110px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 
     .tab-btn {
-      padding: 8px 14px;
-      border-radius: 9px;
-      background: transparent;
-      border: 1px solid transparent;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
       color: var(--text-muted);
       font-weight: 600;
       font-size: 0.88rem;
@@ -244,329 +189,98 @@
 
     .tab-btn.active {
       background: rgba(212, 175, 55, 0.14);
-      color: var(--gold-light);
-      border-color: var(--border-gold);
-    }
-
-    .form-grid {
-      display: grid;
-      gap: 14px;
-    }
-
-    .form-row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    @media (max-width: 560px) {
-      .form-row-2 { grid-template-columns: 1fr; }
-    }
-
-    label {
-      display: block;
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-bottom: 5px;
-    }
-
-    input, select, textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg-input);
-      color: var(--text);
-      font-size: 0.9rem;
-      font-family: inherit;
-    }
-
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--gold);
-    }
-
-    .demo-users {
-      display: grid;
-      gap: 10px;
-      margin-top: 12px;
-    }
-
-    .demo-user-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      font-size: 0.84rem;
-    }
-
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-
-    @media (max-width: 860px) {
-      .stats-grid { grid-template-columns: repeat(2, 1fr); }
-    }
-
-    .stat-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-    }
-
-    .stat-card .label {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-    }
-
-    .stat-card .value {
-      font-size: 1.45rem;
-      font-weight: 700;
-      color: var(--gold-light);
-    }
-
-    .nav-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 20px;
-    }
-
-    .nav-pill {
-      padding: 9px 15px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      color: var(--text-muted);
-      font-weight: 600;
-      font-size: 0.88rem;
-      cursor: pointer;
-    }
-
-    .nav-pill.active {
-      background: rgba(212, 175, 55, 0.16);
       border-color: var(--gold);
       color: var(--gold-light);
     }
 
-    .slot-cards {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-      margin-top: 14px;
-    }
-
-    @media (max-width: 860px) {
-      .slot-cards { grid-template-columns: 1fr; }
-    }
+    .slots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
 
     .slot-box {
       border: 1px solid var(--border);
-      background: var(--bg-input);
-      border-radius: 12px;
+      background: #0e1118;
+      border-radius: 14px;
       padding: 16px;
       cursor: pointer;
       transition: all 0.18s ease;
+      position: relative;
     }
+
+    .slot-box:hover { border-color: var(--border-gold); background: #131822; }
 
     .slot-box.selected {
       border-color: var(--gold);
-      background: linear-gradient(180deg, rgba(212, 175, 55, 0.14), rgba(14, 17, 26, 0.95));
+      background: linear-gradient(180deg, rgba(212, 175, 55, 0.15), rgba(19, 22, 31, 0.95));
       box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.35);
     }
 
-    .slot-box .slot-time {
-      font-family: 'Cinzel', serif;
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: var(--gold-light);
-      margin-bottom: 4px;
-    }
+    .slot-time { font-size: 1.05rem; font-weight: 800; color: var(--gold-light); margin-bottom: 4px; }
+    .slot-meta { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px; }
 
-    .slot-box .slot-sub {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      margin-bottom: 12px;
-    }
+    .slot-players { display: flex; flex-wrap: wrap; gap: 6px; min-height: 26px; }
 
-    .slot-check {
+    .chip {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 0.84rem;
-      font-weight: 600;
-      padding: 5px 10px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.05);
-    }
-
-    .slot-box.selected .slot-check {
-      background: rgba(212, 175, 55, 0.22);
-      color: var(--gold-light);
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-      margin-top: 12px;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-    }
-
-    th, td {
-      padding: 11px 12px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-    }
-
-    th {
-      color: var(--text-muted);
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .badge {
-      display: inline-block;
+      gap: 5px;
       padding: 3px 9px;
       border-radius: 999px;
-      font-size: 0.75rem;
+      font-size: 0.76rem;
       font-weight: 600;
+      background: rgba(148, 163, 184, 0.14);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.25);
     }
 
-    .badge-gold {
-      background: rgba(212, 175, 55, 0.16);
+    .chip.me {
+      background: rgba(212, 175, 55, 0.2);
       color: var(--gold-light);
-      border: 1px solid rgba(212, 175, 55, 0.35);
+      border-color: rgba(212, 175, 55, 0.5);
     }
 
-    .badge-emerald {
-      background: rgba(16, 185, 129, 0.15);
-      color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.35);
-    }
-
-    .badge-amber {
-      background: rgba(245, 158, 11, 0.15);
-      color: #fcd34d;
-      border: 1px solid rgba(245, 158, 11, 0.35);
-    }
-
-    .matches-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-      gap: 16px;
-      margin-top: 14px;
-    }
+    .match-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
 
     .match-card {
-      background: var(--bg-input);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      background: #0e1118;
+      border-radius: 14px;
       padding: 16px;
     }
 
-    .match-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .vs-box {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin: 8px 0;
-    }
-
-    .player-pill {
-      flex: 1;
-      padding: 10px;
-      border-radius: 10px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-    }
-
-    .player-pill .name { font-weight: 700; font-size: 0.92rem; }
-    .player-pill .faction { font-size: 0.78rem; color: var(--gold); }
-
-    .vs-badge {
-      font-family: 'Cinzel', serif;
-      font-weight: 800;
-      color: var(--crimson-bright);
-      font-size: 0.95rem;
-    }
-
-    .mail-card {
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-
-    .mail-meta {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px;
+    .match-slot {
       font-size: 0.82rem;
-      color: var(--text-muted);
-      margin-bottom: 10px;
+      font-weight: 700;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
     }
 
-    .mail-body {
-      white-space: pre-line;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      font-size: 0.86rem;
-      color: var(--text);
-      margin-bottom: 12px;
+    .vs-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 0.98rem; margin-bottom: 8px; }
+    .vs-pill { padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; background: rgba(185, 28, 28, 0.25); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
     }
 
-    .alert {
-      padding: 12px 14px;
-      border-radius: 10px;
-      font-size: 0.88rem;
-      margin-bottom: 14px;
-    }
+    .badge-success { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge-warn { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge-info { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .badge-gold { background: rgba(212, 175, 55, 0.16); color: var(--gold-light); border: 1px solid rgba(212, 175, 55, 0.38); }
 
-    .alert-info {
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: #bae6fd;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--gold-light); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
 
-    .alert-success {
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.38);
-      color: #a7f3d0;
-    }
-
-    .alert-warn {
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.38);
-      color: #fde68a;
-    }
+    .alert { padding: 12px 14px; border-radius: 10px; font-size: 0.88rem; margin-bottom: 14px; }
+    .alert-info { background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); color: #bae6fd; }
+    .alert-success { background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.38); color: #a7f3d0; }
+    .alert-warn { background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.38); color: #fde68a; }
 
     .hidden { display: none !important; }
     .muted { color: var(--text-muted); font-size: 0.85rem; }
@@ -586,10 +300,693 @@
         <span id="syncBadge" class="sync-badge">● Firebase Ortak Veritabanı Aktif</span>
         <div id="userSessionControls" class="hidden" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <span id="currentUserBadge" class="badge badge-gold"></span>
-          <button id="runMatchBtn" class="btn btn-gold btn-sm" type="button">🕛 Cumartesi 12:00 Eşleştirmeyi Çalıştır</button>
+          <button id="runMatchBtn" class="btn btn-gold btn-sm" type="button">🕒 Cumartesi 12:00 Eşleştirmeyi Çalıştır</button>
           <button id="logoutBtn" class="btn btn-sm" type="button">Çıkış Yap</button>
         </div>
       </div>
     </header>
 
-    <div id="globalNotice" class="alert hidden"></div>
+    <div id="globalNotice" class="alert alert-info hidden"></div>
+
+    <section id="authSection" class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Oyuncu Girişi ve Kayıt</div>
+          <div class="card-subtitle">Kayıtlı kullanıcı adınız ve şifrenizle giriş yapın veya yeni oyuncu hesabı oluşturun.</div>
+        </div>
+      </div>
+
+      <div class="auth-grid">
+        <form id="loginForm" class="card" style="margin-bottom:0;background:#0e1118;">
+          <h3 style="margin-bottom:12px;color:var(--gold-light);">Giriş Yap</h3>
+          <div class="form-group">
+            <label for="loginUsername">Kullanıcı Adı</label>
+            <input id="loginUsername" type="text" required placeholder="ör. eghontas" />
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Şifre</label>
+            <input id="loginPassword" type="password" required placeholder="••••••••" />
+          </div>
+          <button class="btn btn-gold" type="submit" style="width:100%;">Giriş Yap</button>
+        </form>
+
+        <form id="registerForm" class="card" style="margin-bottom:0;background:#0e1118;">
+          <h3 style="margin-bottom:12px;color:var(--gold-light);">Yeni Kayıt Ol</h3>
+          <div class="form-group">
+            <label for="regUsername">Kullanıcı Adı</label>
+            <input id="regUsername" type="text" required placeholder="ör. khorne_general" />
+          </div>
+          <div class="form-group">
+            <label for="regFaction">Ordu / Faction (İsteğe bağlı)</label>
+            <input id="regFaction" type="text" placeholder="ör. Blades of Khorne" />
+          </div>
+          <div class="form-group">
+            <label for="regEmail">E-Posta Adresi (Eşleşme bildirimi için)</label>
+            <input id="regEmail" type="email" required placeholder="oyuncu@ornek.com" />
+          </div>
+          <div class="form-group">
+            <label for="regPassword">Şifre</label>
+            <input id="regPassword" type="password" required placeholder="En az 3 karakter" />
+          </div>
+          <button class="btn btn-crimson" type="submit" style="width:100%;">Kayıt Ol ve Giriş Yap</button>
+        </form>
+      </div>
+
+      <div style="margin-top:16px;padding:12px 14px;border-radius:10px;background:#0e1118;border:1px dashed var(--border);">
+        <div class="muted"><strong>Hızlı Test Hesapları:</strong> <code>eghontas</code> / <code>123</code>, <code>kaan_aos</code> / <code>123</code>, <code>deniz_sigmar</code> / <code>123</code>, <code>mert_khorne</code> / <code>123</code></div>
+      </div>
+    </section>
+
+    <main id="appSection" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="slotsTab" type="button">📅 Pazar Saat Dilimleri</button>
+        <button class="tab-btn" data-tab="matchesTab" type="button">⚔️ Cumartesi Eşleşmeleri</button>
+        <button class="tab-btn" data-tab="mailsTab" type="button">✉️ E-Posta Bildirimleri</button>
+        <button class="tab-btn" data-tab="playersTab" type="button">🛡️ Kayıtlı Oyuncular</button>
+        <button class="tab-btn" data-tab="settingsTab" type="button">⚙️ Mail &amp; Sistem Ayarları</button>
+      </div>
+
+      <section id="slotsTab" class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Pazar Günü Oynanabilecek Saat Dilimleri</div>
+            <div class="card-subtitle">Birden fazla saat seçebilirsiniz. Seçimleriniz ortak veritabanına anında kaydedilir.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="clearMySlotsBtn" class="btn btn-sm" type="button">Seçimlerimi Temizle</button>
+            <button id="goMatchesBtn" class="btn btn-gold btn-sm" type="button">Eşleşmeleri Gör →</button>
+          </div>
+        </div>
+        <div id="slotsGrid" class="slots-grid"></div>
+      </section>
+
+      <section id="matchesTab" class="card hidden">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Oluşan Pazar Eşleşmeleri</div>
+            <div class="card-subtitle" id="matchRunInfo">Henüz eşleştirme çalıştırılmadı.</div>
+          </div>
+          <button id="runMatchBtnTab" class="btn btn-gold btn-sm" type="button">🕒 Eşleştirmeyi Şimdi Çalıştır</button>
+        </div>
+        <div id="matchesContainer" class="match-grid"></div>
+      </section>
+
+      <section id="mailsTab" class="card hidden">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Eşleşen Oyunculara Gönderilecek E-Postalar</div>
+            <div class="card-subtitle">EmailJS ayarları girildiğinde e-postalar doğrudan gönderilir; ayar girilmezse mail taslağı açılır.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="sendAllEmailJsBtn" class="btn btn-success btn-sm" type="button">🚀 Tümünü EmailJS ile Gönder</button>
+          </div>
+        </div>
+        <div id="mailsContainer"></div>
+      </section>
+
+      <section id="playersTab" class="card hidden">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Kayıtlı Oyuncular ve Pazar Müsaitlikleri</div>
+            <div class="card-subtitle">Tüm oyuncuların seçtiği saatler ortak listede görünür.</div>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Oyuncu</th>
+                <th>Ordu</th>
+                <th>E-Posta</th>
+                <th>Seçili Pazar Saatleri</th>
+              </tr>
+            </thead>
+            <tbody id="playersTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="settingsTab" class="card hidden">
+        <div class="card-header">
+          <div>
+            <div class="card-title">EmailJS &amp; Eşleştirme Zamanlama Ayarları</div>
+            <div class="card-subtitle">Gerçek e-posta gönderimi için EmailJS kimlik bilgilerinizi girin ve kaydedin.</div>
+          </div>
+        </div>
+
+        <form id="settingsForm">
+          <div class="auth-grid">
+            <div class="form-group">
+              <label for="emailjsServiceId">EmailJS Service ID</label>
+              <input id="emailjsServiceId" type="text" placeholder="service_gnmmzph" />
+            </div>
+            <div class="form-group">
+              <label for="emailjsTemplateId">EmailJS Template ID</label>
+              <input id="emailjsTemplateId" type="text" placeholder="template_m4hdkic" />
+            </div>
+            <div class="form-group">
+              <label for="emailjsPublicKey">EmailJS Public Key</label>
+              <input id="emailjsPublicKey" type="text" placeholder="QLn4UFZ-nUg1GHT4B" />
+            </div>
+            <div class="form-group">
+              <label for="venueName">Oyun Mekanı / Not</label>
+              <input id="venueName" type="text" placeholder="Pegasus Oyuncak - Pazar AoS Masaları" />
+            </div>
+          </div>
+          <button class="btn btn-gold" type="submit">Ayarları Kaydet</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyA_pegasus_aos_demo_key_123456",
+      authDomain: "pegasus-aos-pazar.firebaseapp.com",
+      databaseURL: "https://pegasus-aos-pazar-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "pegasus-aos-pazar",
+      storageBucket: "pegasus-aos-pazar.appspot.com",
+      messagingSenderId: "104829104829",
+      appId: "1:104829104829:web:pegasus987654321"
+    };
+
+    const TIME_SLOTS = [
+      { id: "10:00-12:30", label: "10:00 – 12:30", note: "Sabah Seansı" },
+      { id: "12:30-15:00", label: "12:30 – 15:00", note: "Öğle Seansı" },
+      { id: "15:00-17:30", label: "15:00 – 17:30", note: "İkindi Seansı" },
+      { id: "17:30-20:00", label: "17:30 – 20:00", note: "Akşam Seansı" }
+    ];
+
+    const DEFAULT_STATE = {
+      users: {
+        eghontas: { username: "eghontas", password: "123", faction: "Blades of Khorne", email: "egemencakaloglu@gmail.com" },
+        kaan_aos: { username: "kaan_aos", password: "123", faction: "Stormcast Eternals", email: "kaan.aos@ornek.com" },
+        deniz_sigmar: { username: "deniz_sigmar", password: "123", faction: "Slaves to Darkness", email: "deniz.sigmar@ornek.com" },
+        mert_khorne: { username: "mert_khorne", password: "123", faction: "Sylvaneth", email: "mert.khorne@ornek.com" }
+      },
+      availability: {
+        eghontas: ["12:30-15:00", "15:00-17:30"],
+        kaan_aos: ["12:30-15:00"],
+        deniz_sigmar: ["15:00-17:30"],
+        mert_khorne: ["10:00-12:30"]
+      },
+      matches: [],
+      lastMatchRun: null,
+      lastAutoCheckWeek: null,
+      emailLogs: [],
+      settings: {
+        emailjsServiceId: "service_gnmmzph",
+        emailjsTemplateId: "template_m4hdkic",
+        emailjsPublicKey: "QLn4UFZ-nUg1GHT4B",
+        venueName: "Pegasus Oyuncak - Pazar AoS Masaları"
+      }
+    };
+
+    const LOCAL_KEY = "pegasus_aos_pazar_state_v1";
+    const SESSION_KEY = "pegasus_aos_pazar_session_user";
+
+    let state = loadLocalState();
+    let currentUser = localStorage.getItem(SESSION_KEY) || null;
+    let dbRef = null;
+    let firebaseConnected = false;
+
+    function cloneDefault() {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function normalizeState(raw) {
+      const base = cloneDefault();
+      if (!raw || typeof raw !== "object") return base;
+      return {
+        users: raw.users && typeof raw.users === "object" ? raw.users : base.users,
+        availability: raw.availability && typeof raw.availability === "object" ? raw.availability : base.availability,
+        matches: Array.isArray(raw.matches) ? raw.matches : [],
+        lastMatchRun: raw.lastMatchRun || null,
+        lastAutoCheckWeek: raw.lastAutoCheckWeek || null,
+        emailLogs: Array.isArray(raw.emailLogs) ? raw.emailLogs : [],
+        settings: { ...base.settings, ...(raw.settings && typeof raw.settings === "object" ? raw.settings : {}) }
+      };
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(LOCAL_KEY);
+        if (!raw) {
+          const init = cloneDefault();
+          localStorage.setItem(LOCAL_KEY, JSON.stringify(init));
+          return init;
+        }
+        return normalizeState(JSON.parse(raw));
+      } catch (e) {
+        return cloneDefault();
+      }
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function showNotice(msg, type = "info") {
+      const el = document.getElementById("globalNotice");
+      el.textContent = msg;
+      el.className = `alert alert-${type === "warn" ? "warn" : type === "success" ? "success" : "info"}`;
+      el.classList.remove("hidden");
+      clearTimeout(showNotice._t);
+      showNotice._t = setTimeout(() => el.classList.add("hidden"), 5000);
+    }
+
+    function initFirebase() {
+      try {
+        if (!window.firebase || !FIREBASE_CONFIG.databaseURL) return;
+        const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
+        dbRef = firebase.database(app).ref("pegasusAosPazar");
+
+        dbRef.on("value", (snap) => {
+          firebaseConnected = true;
+          updateSyncBadge();
+          const val = snap.val();
+          if (val && typeof val === "object") {
+            state = normalizeState(val);
+            saveLocalState();
+            renderAll();
+          } else {
+            dbRef.set(state).catch(() => {});
+          }
+        }, () => {
+          firebaseConnected = false;
+          updateSyncBadge();
+        });
+      } catch (e) {
+        firebaseConnected = false;
+        updateSyncBadge();
+      }
+    }
+
+    function persistState() {
+      saveLocalState();
+      renderAll();
+      if (dbRef) {
+        dbRef.set(state).catch(() => {});
+      }
+    }
+
+    function updateSyncBadge() {
+      const badge = document.getElementById("syncBadge");
+      if (firebaseConnected) {
+        badge.className = "sync-badge";
+        badge.textContent = "● Firebase Ortak Veritabanı Aktif";
+      } else {
+        badge.className = "sync-badge warn";
+        badge.textContent = "● Yerel + Firebase Senkron Modu";
+      }
+    }
+
+    function getSaturdayKey(date = new Date()) {
+      const d = new Date(date);
+      const day = d.getDay();
+      const diff = (6 - day + 7) % 7;
+      d.setDate(d.getDate() + diff);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function runMatchmaking(triggerSource = "Manuel") {
+      const availableBySlot = {};
+      TIME_SLOTS.forEach((s) => { availableBySlot[s.id] = []; });
+
+      Object.keys(state.users).forEach((username) => {
+        const slots = Array.isArray(state.availability[username]) ? state.availability[username] : [];
+        slots.forEach((slotId) => {
+          if (availableBySlot[slotId] && !availableBySlot[slotId].includes(username)) {
+            availableBySlot[slotId].push(username);
+          }
+        });
+      });
+
+      const matchedUsers = new Set();
+      const newMatches = [];
+      const emailLogs = [];
+
+      TIME_SLOTS.forEach((slot) => {
+        const candidates = (availableBySlot[slot.id] || []).filter((u) => !matchedUsers.has(u));
+        for (let i = 0; i + 1 < candidates.length; i += 2) {
+          const p1 = candidates[i];
+          const p2 = candidates[i + 1];
+          matchedUsers.add(p1);
+          matchedUsers.add(p2);
+
+          const matchId = `${slot.id}-${p1}-${p2}`;
+          newMatches.push({
+            id: matchId,
+            slotId: slot.id,
+            slotLabel: slot.label,
+            player1: p1,
+            player2: p2,
+            venue: state.settings.venueName || "Pegasus Oyuncak"
+          });
+
+          [
+            { toUser: p1, oppUser: p2 },
+            { toUser: p2, oppUser: p1 }
+          ].forEach(({ toUser, oppUser }) => {
+            const uObj = state.users[toUser] || {};
+            const oObj = state.users[oppUser] || {};
+            const subject = `Pazar AoS Eşleşmesi (${slot.label}) — Rakibiniz: ${oppUser}`;
+            const message =
+              `Merhaba ${toUser},\n\n` +
+              `Pegasus Age of Sigmar Pazar Oyun Eşleşmeleri kapsamında rakibiniz belirlendi:\n` +
+              `• Saat Dilimi: ${slot.label}\n` +
+              `• Rakibiniz: ${oppUser} (${oObj.faction || "Belirtilmedi"})\n` +
+              `• Mekan: ${state.settings.venueName || "Pegasus Oyuncak"}\n\n` +
+              `İyi oyunlar!`;
+
+            emailLogs.push({
+              id: `${matchId}-${toUser}`,
+              toUsername: toUser,
+              toEmail: uObj.email || "",
+              opponent: oppUser,
+              slotLabel: slot.label,
+              subject,
+              message,
+              status: "Bekliyor"
+            });
+          });
+        }
+      });
+
+      state.matches = newMatches;
+      state.emailLogs = emailLogs;
+      state.lastMatchRun = `${new Date().toLocaleString("tr-TR")} (${triggerSource})`;
+      persistState();
+      showNotice(`${newMatches.length} adet Pazar maçı eşleştirildi (${triggerSource}).`, "success");
+    }
+
+    function checkAutoSaturdayMatch() {
+      const now = new Date();
+      if (now.getDay() === 6 && now.getHours() >= 12) {
+        const satKey = getSaturdayKey(now);
+        if (state.lastAutoCheckWeek !== satKey) {
+          state.lastAutoCheckWeek = satKey;
+          runMatchmaking("Cumartesi 12:00 Otomatik");
+        }
+      }
+    }
+
+    async function sendSingleEmailJs(logId) {
+      const log = state.emailLogs.find((x) => x.id === logId);
+      if (!log) return;
+
+      const { emailjsServiceId, emailjsTemplateId, emailjsPublicKey } = state.settings;
+      if (!log.toEmail) {
+        showNotice(`${log.toUsername} kullanıcısının e-posta adresi kayıtlı değil.`, "warn");
+        return;
+      }
+
+      if (!emailjsServiceId || !emailjsTemplateId || !emailjsPublicKey || !window.emailjs) {
+        const mailtoUrl = `mailto:${encodeURIComponent(log.toEmail)}?subject=${encodeURIComponent(log.subject)}&body=${encodeURIComponent(log.message)}`;
+        window.open(mailtoUrl, "_blank");
+        log.status = "Mail İstemcisi Açıldı";
+        persistState();
+        return;
+      }
+
+      try {
+        emailjs.init({ publicKey: emailjsPublicKey });
+        await emailjs.send(emailjsServiceId, emailjsTemplateId, {
+          to_email: log.toEmail,
+          to_name: log.toUsername,
+          opponent_name: log.opponent,
+          slot_label: log.slotLabel,
+          subject: log.subject,
+          message: log.message
+        });
+        log.status = "EmailJS ile Gönderildi";
+        persistState();
+        showNotice(`${log.toEmail} adresine e-posta gönderildi.`, "success");
+      } catch (err) {
+        log.status = "Gönderim Hatası";
+        persistState();
+        showNotice(`EmailJS gönderim hatası: ${err && err.text ? err.text : "Ayarları kontrol edin"}`, "warn");
+      }
+    }
+
+    async function sendAllEmailJs() {
+      if (!state.emailLogs.length) {
+        showNotice("Gönderilecek eşleşme bildirimi bulunmuyor.", "warn");
+        return;
+      }
+      for (const item of state.emailLogs) {
+        await sendSingleEmailJs(item.id);
+      }
+    }
+
+    function toggleSlot(slotId) {
+      if (!currentUser) return;
+      const list = Array.isArray(state.availability[currentUser]) ? [...state.availability[currentUser]] : [];
+      const idx = list.indexOf(slotId);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+      } else {
+        list.push(slotId);
+      }
+      state.availability[currentUser] = list;
+      persistState();
+    }
+
+    function renderAuthOrApp() {
+      const authSec = document.getElementById("authSection");
+      const appSec = document.getElementById("appSection");
+      const sessionBox = document.getElementById("userSessionControls");
+      const badge = document.getElementById("currentUserBadge");
+
+      if (currentUser && state.users[currentUser]) {
+        authSec.classList.add("hidden");
+        appSec.classList.remove("hidden");
+        sessionBox.classList.remove("hidden");
+        badge.textContent = `🛡️ ${currentUser}`;
+      } else {
+        currentUser = null;
+        localStorage.removeItem(SESSION_KEY);
+        authSec.classList.remove("hidden");
+        appSec.classList.add("hidden");
+        sessionBox.classList.add("hidden");
+      }
+    }
+
+    function renderSlots() {
+      const grid = document.getElementById("slotsGrid");
+      const mySlots = currentUser && Array.isArray(state.availability[currentUser]) ? state.availability[currentUser] : [];
+
+      grid.innerHTML = TIME_SLOTS.map((slot) => {
+        const selected = mySlots.includes(slot.id);
+        const players = Object.keys(state.users).filter((u) =>
+          Array.isArray(state.availability[u]) && state.availability[u].includes(slot.id)
+        );
+
+        const chipsHtml = players.length
+          ? players.map((p) => `<span class="chip ${p === currentUser ? "me" : ""}">${p}</span>`).join("")
+          : `<span class="muted">Henüz oyuncu seçmedi</span>`;
+
+        return `
+          <div class="slot-box ${selected ? "selected" : ""}" data-slot-id="${slot.id}">
+            <div class="slot-time">${selected ? "✅ " : ""}${slot.label}</div>
+            <div class="slot-meta">${slot.note} • ${players.length} oyuncu</div>
+            <div class="slot-players">${chipsHtml}</div>
+          </div>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".slot-box").forEach((el) => {
+        el.addEventListener("click", () => toggleSlot(el.dataset.slotId));
+      });
+    }
+
+    function renderMatches() {
+      const info = document.getElementById("matchRunInfo");
+      const container = document.getElementById("matchesContainer");
+      info.textContent = state.lastMatchRun
+        ? `Son eşleştirme: ${state.lastMatchRun}`
+        : "Henüz eşleştirme çalıştırılmadı. Cumartesi 12:00'de otomatik veya üstteki butonla manuel çalıştırabilirsiniz.";
+
+      if (!state.matches.length) {
+        container.innerHTML = `<div class="muted">Şu an oluşturulmuş maç bulunmuyor. Aynı saat dilimini seçen en az 2 oyuncu olduğunda eşleşme oluşur.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.matches.map((m) => `
+        <div class="match-card">
+          <div class="match-slot">🕒 ${m.slotLabel}</div>
+          <div class="vs-line">
+            <span>${m.player1}</span>
+            <span class="vs-pill">VS</span>
+            <span>${m.player2}</span>
+          </div>
+          <div class="muted">📍 ${m.venue}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderMails() {
+      const container = document.getElementById("mailsContainer");
+      if (!state.emailLogs.length) {
+        container.innerHTML = `<div class="muted">Henüz e-posta bildirimi oluşturulmadı. Önce eşleştirme çalıştırın.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.emailLogs.map((log) => {
+        const badgeClass =
+          log.status === "EmailJS ile Gönderildi"
+            ? "badge-success"
+            : log.status === "Gönderim Hatası"
+            ? "badge-warn"
+            : "badge-info";
+
+        return `
+          <div class="match-card" style="margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+              <div>
+                <strong>Alıcı:</strong> ${log.toUsername} (${log.toEmail || "E-posta yok"}) • <strong>Saat:</strong> ${log.slotLabel}
+              </div>
+              <span class="badge ${badgeClass}">${log.status}</span>
+            </div>
+            <div style="font-size:0.88rem;margin-bottom:8px;"><strong>Konu:</strong> ${log.subject}</div>
+            <pre style="white-space:pre-wrap;background:#090b10;padding:10px;border-radius:8px;border:1px solid var(--border);font-size:0.8rem;color:#cbd5e1;margin-bottom:10px;">${log.message}</pre>
+            <button class="btn btn-sm btn-success send-single-mail-btn" data-log-id="${log.id}" type="button">✉️ EmailJS ile Gönder</button>
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll(".send-single-mail-btn").forEach((btn) => {
+        btn.addEventListener("click", () => sendSingleEmailJs(btn.dataset.logId));
+      });
+    }
+
+    function renderPlayers() {
+      const tbody = document.getElementById("playersTableBody");
+      const names = Object.keys(state.users);
+      tbody.innerHTML = names.map((u) => {
+        const info = state.users[u];
+        const slots = Array.isArray(state.availability[u]) ? state.availability[u] : [];
+        const slotBadges = slots.length
+          ? slots.map((s) => `<span class="chip me">${s}</span>`).join(" ")
+          : `<span class="muted">Seçim yok</span>`;
+
+        return `
+          <tr>
+            <td><strong>${u}</strong></td>
+            <td>${info.faction || "-"}</td>
+            <td>${info.email || "-"}</td>
+            <td>${slotBadges}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderSettingsForm() {
+      document.getElementById("emailjsServiceId").value = state.settings.emailjsServiceId || "";
+      document.getElementById("emailjsTemplateId").value = state.settings.emailjsTemplateId || "";
+      document.getElementById("emailjsPublicKey").value = state.settings.emailjsPublicKey || "";
+      document.getElementById("venueName").value = state.settings.venueName || "";
+    }
+
+    function renderAll() {
+      renderAuthOrApp();
+      renderSlots();
+      renderMatches();
+      renderMails();
+      renderPlayers();
+      renderSettingsForm();
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const username = document.getElementById("loginUsername").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const user = state.users[username];
+      if (!user || user.password !== password) {
+        showNotice("Kullanıcı adı veya şifre hatalı.", "warn");
+        return;
+      }
+      currentUser = username;
+      localStorage.setItem(SESSION_KEY, currentUser);
+      renderAll();
+      showNotice(`Hoş geldin, ${username}!`, "success");
+    });
+
+    document.getElementById("registerForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const username = document.getElementById("regUsername").value.trim();
+      const faction = document.getElementById("regFaction").value.trim();
+      const email = document.getElementById("regEmail").value.trim();
+      const password = document.getElementById("regPassword").value;
+
+      if (!username || password.length < 3) {
+        showNotice("Kullanıcı adı girin ve şifreyi en az 3 karakter yazın.", "warn");
+        return;
+      }
+      if (state.users[username]) {
+        showNotice("Bu kullanıcı adı zaten kayıtlı.", "warn");
+        return;
+      }
+
+      state.users[username] = { username, faction, email, password };
+      state.availability[username] = [];
+      currentUser = username;
+      localStorage.setItem(SESSION_KEY, currentUser);
+      persistState();
+      showNotice(`Kayıt tamamlandı! Hoş geldin, ${username}.`, "success");
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      currentUser = null;
+      localStorage.removeItem(SESSION_KEY);
+      renderAll();
+    });
+
+    document.getElementById("clearMySlotsBtn").addEventListener("click", () => {
+      if (!currentUser) return;
+      state.availability[currentUser] = [];
+      persistState();
+      showNotice("Saat seçimleriniz temizlendi.", "info");
+    });
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const targetId = btn.dataset.tab;
+        ["slotsTab", "matchesTab", "mailsTab", "playersTab", "settingsTab"].forEach((id) => {
+          document.getElementById(id).classList.toggle("hidden", id !== targetId);
+        });
+      });
+    });
+
+    document.getElementById("goMatchesBtn").addEventListener("click", () => {
+      document.querySelector('.tab-btn[data-tab="matchesTab"]').click();
+    });
+
+    document.getElementById("runMatchBtn").addEventListener("click", () => runMatchmaking("Manuel"));
+    document.getElementById("runMatchBtnTab").addEventListener("click", () => runMatchmaking("Manuel"));
+    document.getElementById("sendAllEmailJsBtn").addEventListener("click", sendAllEmailJs);
+
+    document.getElementById("settingsForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.settings = {
+        emailjsServiceId: document.getElementById("emailjsServiceId").value.trim(),
+        emailjsTemplateId: document.getElementById("emailjsTemplateId").value.trim(),
+        emailjsPublicKey: document.getElementById("emailjsPublicKey").value.trim(),
+        venueName: document.getElementById("venueName").value.trim() || "Pegasus Oyuncak"
+      };
+      persistState();
+      showNotice("Ayarlar kaydedildi.", "success");
+    });
+
+    updateSyncBadge();
+    renderAll();
+    initFirebase();
+    checkAutoSaturdayMatch();
+    setInterval(checkAutoSaturdayMatch, 60000);
+  </script>
+</body>
+</html>
