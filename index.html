@@ -334,7 +334,7 @@
         <div class="brand-emblem">⚔️</div>
         <div>
           <h1>Pegasus Age of Sigmar Pazar Oyun Eşleşmeleri</h1>
-          <p>Kullanıcı adı ile kayıt olun, oynamak istediğiniz saat dilimini seçin ve kilitleyin, eşleşmeleriniz hazırlandığında size bildirilsin.</p>
+          <p>Cumartesi 18:00'e kadar saat seçin ve kilitleyin; önce kilitliler, ardından kilitlememişler otomatik eşleştirilir.</p>
         </div>
       </div>
       <div class="top-actions">
@@ -406,7 +406,7 @@
         <div class="card-header">
           <div>
             <div class="card-title">Pazar Günü Oynanabilecek Saat Dilimleri</div>
-            <div id="playerLockHint" class="card-subtitle">Birden fazla saat seçebilirsiniz. Seçimleriniz canlı olarak kaydedilir.</div>
+            <div id="playerLockHint" class="card-subtitle">Cumartesi 18:00'e kadar saat seçebilir ve kilitleyebilirsiniz.</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <span id="myLockBadge" class="badge badge-info">🔓 Seçimler Açık</span>
@@ -420,7 +420,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
             <div>
               <h3 style="color:var(--gold-light);font-size:1rem;">⚔️ Kesinleşen Pazar Eşleşmeleri</h3>
-              <div id="publicMatchStatus" class="muted">Eşleşmeler henüz kesinleşmedi.</div>
+              <div id="publicMatchStatus" class="muted">Cumartesi 18:00'de eşleşmeler otomatik netleşir.</div>
             </div>
           </div>
           <div id="publicMatchesContainer" class="match-grid"></div>
@@ -454,7 +454,7 @@
         <div class="card-header">
           <div>
             <div class="card-title">Eşleşen Oyunculara Gönderilecek E-Postalar</div>
-            <div class="card-subtitle">Eşleştirmeler gönderildiğinde mailler otomatik iletilir; eksik kalan olursa buradan tekrar deneyebilirsiniz.</div>
+            <div class="card-subtitle">Eşleştirmeler netleştiğinde mailler otomatik iletilir; eksik kalan olursa buradan tekrar deneyebilirsiniz.</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button id="sendAllEmailJsBtn" class="btn btn-success btn-sm" type="button">🚀 Gönderilmeyenleri EmailJS ile Gönder</button>
@@ -498,11 +498,11 @@
         <div class="card-header">
           <div>
             <div class="card-title">👑 Admin Paneli — Eşleştirme ve Hesap Yönetimi</div>
-            <div class="card-subtitle" id="matchRunInfo">Eşleştirmeleri oluşturup kilitleyebilir ve mailleri otomatik gönderebilirsiniz.</div>
+            <div class="card-subtitle" id="matchRunInfo">Cumartesi 18:00'de otomatik çalışır; isterseniz manuel de tetikleyebilirsiniz.</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <span id="lockStatusBadge" class="badge badge-info">🔓 Kilit Açık</span>
-            <button id="sendMatchesBtn" class="btn btn-gold btn-sm" type="button">⚔️ Eşleştirmeleri Gönder</button>
+            <button id="sendMatchesBtn" class="btn btn-gold btn-sm" type="button">⚔️ Şimdi Eşleştir ve Gönder</button>
             <button id="toggleLockBtn" class="btn btn-sm hidden" type="button">🔓 Kilidi Aç</button>
             <button id="clearAllSlotsAndMatchesBtn" class="btn btn-sm" type="button">🧹 Saatleri ve Maçları Sıfırla</button>
           </div>
@@ -544,6 +544,9 @@
     };
 
     const ADMIN_USERS = ["eghontas"];
+    const CUTOFF_DAY_TR = 6; // Cumartesi (0=Pazar, 6=Cumartesi)
+    const CUTOFF_HOUR_TR = 18;
+    const CUTOFF_MINUTE_TR = 0;
 
     const TIME_SLOTS = [
       { id: "10:00-13:00", label: "10:00 – 13:00", note: "1. Seans" },
@@ -586,8 +589,34 @@
     let dbRef = null;
     let firebaseConnected = false;
     let isSendingBatch = false;
+    let isMatchingNow = false;
     let pendingDeleteUser = null;
     let deleteConfirmTimer = null;
+
+    function getTurkeyNowParts() {
+      const now = new Date();
+      const fmt = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Europe/Istanbul",
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      });
+      const map = {};
+      fmt.formatToParts(now).forEach((p) => { map[p.type] = p.value; });
+      const dayMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      return {
+        day: dayMap[map.weekday] ?? now.getDay(),
+        hour: Number(map.hour || 0),
+        minute: Number(map.minute || 0)
+      };
+    }
+
+    function isSaturdayCutoffPassed() {
+      const tr = getTurkeyNowParts();
+      if (tr.day !== CUTOFF_DAY_TR) return false;
+      return tr.hour > CUTOFF_HOUR_TR || (tr.hour === CUTOFF_HOUR_TR && tr.minute >= CUTOFF_MINUTE_TR);
+    }
 
     function isAdmin(username = currentUser) {
       return Boolean(username && ADMIN_USERS.includes(username));
@@ -595,6 +624,10 @@
 
     function isUserLocked(username = currentUser) {
       return Boolean(username && state.userLocks && state.userLocks[username]);
+    }
+
+    function canPlayerEditSlots() {
+      return !isSaturdayCutoffPassed() && !isUserLocked(currentUser);
     }
 
     function cloneDefault() {
@@ -683,6 +716,7 @@
             if (changed) {
               dbRef.set(state).catch(() => {});
             }
+            checkSaturdayAutoMatch();
           } else {
             dbRef.set(state).catch(() => {});
           }
@@ -716,7 +750,6 @@
     }
 
     async function sendSingleEmailJs(logId, { force = false } = {}) {
-      if (!isAdmin()) return false;
       const log = state.emailLogs.find((x) => x.id === logId);
       if (!log) return false;
 
@@ -732,11 +765,9 @@
       }
 
       if (!emailjsServiceId || !emailjsTemplateId || !emailjsPublicKey || !window.emailjs) {
-        const mailtoUrl = `mailto:${encodeURIComponent(log.toEmail)}?subject=${encodeURIComponent(log.subject)}&body=${encodeURIComponent(log.message)}`;
-        window.open(mailtoUrl, "_blank");
-        log.status = "Mail İstemcisi Açıldı";
+        log.status = "EmailJS Ayarı Eksik";
         persistState();
-        return true;
+        return false;
       }
 
       try {
@@ -760,7 +791,7 @@
     }
 
     async function sendPendingEmailsAuto() {
-      if (!isAdmin() || isSendingBatch) return;
+      if (isSendingBatch) return;
       const pending = state.emailLogs.filter((x) => x.status !== "EmailJS ile Gönderildi");
       if (!pending.length) return;
 
@@ -776,46 +807,51 @@
 
       isSendingBatch = false;
       if (failCount === 0 && sentCount > 0) {
-        showNotice(`Eşleşmeler kilitlendi ve ${sentCount} bildirim otomatik gönderildi.`, "success");
+        showNotice(`Eşleşmeler netleşti ve ${sentCount} bildirim otomatik gönderildi.`, "success");
       } else if (sentCount > 0) {
         showNotice(`${sentCount} bildirim gönderildi, ${failCount} kayıtta hata oluştu.`, "warn");
-      } else {
-        showNotice("E-postalar gönderilemedi; EmailJS ayarlarını ve e-posta adreslerini kontrol edin.", "warn");
       }
     }
 
-    async function sendMatches() {
-      if (!isAdmin()) {
-        showNotice("Eşleştirme gönderme yetkisi yalnızca admin hesabına aittir.", "warn");
-        return;
-      }
-
-      if (state.matchesLocked) {
-        showNotice("Eşleşmeler zaten kilitli. Yeni eşleştirme için önce kilidi açın veya sıfırlayın.", "warn");
-        return;
-      }
-
-      const availableBySlot = {};
-      TIME_SLOTS.forEach((s) => { availableBySlot[s.id] = []; });
+    function buildPrioritizedCandidatesForSlot(slotId) {
+      const lockedUsers = [];
+      const unlockedUsers = [];
 
       Object.keys(state.users).forEach((username) => {
         const slots = sanitizeSlots(state.availability[username]);
-        slots.forEach((slotId) => {
-          if (availableBySlot[slotId] && !availableBySlot[slotId].includes(username)) {
-            availableBySlot[slotId].push(username);
-          }
-        });
+        if (!slots.includes(slotId)) return;
+        if (isUserLocked(username)) {
+          if (!lockedUsers.includes(username)) lockedUsers.push(username);
+        } else {
+          if (!unlockedUsers.includes(username)) unlockedUsers.push(username);
+        }
       });
 
+      // Önce kilitli oyuncular, ardından kilitlememiş oyuncular
+      return [...lockedUsers, ...unlockedUsers];
+    }
+
+    async function runMatching({ manual = false } = {}) {
+      if (isMatchingNow) return;
+      if (manual && !isAdmin()) {
+        showNotice("Manuel eşleştirme yalnızca admin hesabına aittir.", "warn");
+        return;
+      }
+      if (state.matchesLocked) {
+        if (manual) showNotice("Eşleşmeler zaten kilitli.", "warn");
+        return;
+      }
+
+      isMatchingNow = true;
       const matchedUsers = new Set();
       const newMatches = [];
       const emailLogs = [];
 
       TIME_SLOTS.forEach((slot) => {
-        const candidates = (availableBySlot[slot.id] || []).filter((u) => !matchedUsers.has(u));
-        for (let i = 0; i + 1 < candidates.length; i += 2) {
-          const p1 = candidates[i];
-          const p2 = candidates[i + 1];
+        const ordered = buildPrioritizedCandidatesForSlot(slot.id).filter((u) => !matchedUsers.has(u));
+        for (let i = 0; i + 1 < ordered.length; i += 2) {
+          const p1 = ordered[i];
+          const p2 = ordered[i + 1];
           matchedUsers.add(p1);
           matchedUsers.add(p2);
 
@@ -859,7 +895,8 @@
       });
 
       if (!newMatches.length) {
-        showNotice("Eşleşecek uygun oyuncu çifti bulunamadı; kilit açılmadı.", "warn");
+        isMatchingNow = false;
+        if (manual) showNotice("Eşleşecek uygun oyuncu çifti bulunamadı.", "warn");
         return;
       }
 
@@ -869,8 +906,14 @@
       state.lastMatchRun = `${new Date().toLocaleString("tr-TR")}`;
       persistState();
 
-      showNotice(`${newMatches.length} maç oluşturuldu ve kilitlendi. E-postalar otomatik gönderiliyor...`, "info");
       await sendPendingEmailsAuto();
+      isMatchingNow = false;
+    }
+
+    function checkSaturdayAutoMatch() {
+      if (isSaturdayCutoffPassed() && !state.matchesLocked && !isMatchingNow) {
+        runMatching({ manual: false });
+      }
     }
 
     function unlockMatches() {
@@ -882,6 +925,10 @@
 
     function toggleMyLock() {
       if (!currentUser) return;
+      if (isSaturdayCutoffPassed()) {
+        showNotice("Cumartesi 18:00 geçtiği için saat/kilit seçimleri kapandı.", "warn");
+        return;
+      }
       const nextLocked = !isUserLocked(currentUser);
       if (nextLocked && !sanitizeSlots(state.availability[currentUser]).length) {
         showNotice("Kilitlemeden önce en az bir saat dilimi seçin.", "warn");
@@ -897,6 +944,10 @@
 
     function toggleSlot(slotId) {
       if (!currentUser || !VALID_SLOT_IDS.has(slotId)) return;
+      if (isSaturdayCutoffPassed()) {
+        showNotice("Cumartesi 18:00 geçtiği için saat seçimleri kapandı.", "warn");
+        return;
+      }
       if (isUserLocked(currentUser)) {
         showNotice("Saatleriniz kilitli. Değiştirmek için önce 'Kilidimi Aç' butonuna basın.", "warn");
         return;
@@ -1038,7 +1089,7 @@
       if (!statusEl || !container) return;
 
       if (!state.matchesLocked || !state.matches.length) {
-        statusEl.textContent = "Eşleşmeler henüz kesinleşmedi. Admin eşleştirmeleri gönderdiğinde burada listelenir.";
+        statusEl.textContent = "Cumartesi 18:00'de eşleşmeler otomatik netleşir (önce kilitliler, sonra kilitlememişler).";
         container.innerHTML = `<div class="muted">Henüz kesinleşmiş Pazar maçı bulunmuyor.</div>`;
         return;
       }
@@ -1065,6 +1116,8 @@
       const grid = document.getElementById("slotsGrid");
       const mySlots = currentUser ? sanitizeSlots(state.availability[currentUser]) : [];
       const locked = isUserLocked(currentUser);
+      const cutoffPassed = isSaturdayCutoffPassed();
+      const inputDisabled = locked || cutoffPassed;
 
       const lockBadge = document.getElementById("myLockBadge");
       const toggleLockBtn = document.getElementById("toggleMyLockBtn");
@@ -1072,20 +1125,30 @@
       const lockHint = document.getElementById("playerLockHint");
 
       if (lockBadge) {
-        lockBadge.className = locked ? "badge badge-success" : "badge badge-info";
-        lockBadge.textContent = locked ? "🔒 Seçimler Kilitli" : "🔓 Seçimler Açık";
+        if (cutoffPassed) {
+          lockBadge.className = "badge badge-warn";
+          lockBadge.textContent = "⏰ Cumartesi 18:00 Kapandı";
+        } else {
+          lockBadge.className = locked ? "badge badge-success" : "badge badge-info";
+          lockBadge.textContent = locked ? "🔒 Seçimler Kilitli" : "🔓 Seçimler Açık";
+        }
       }
       if (toggleLockBtn) {
         toggleLockBtn.textContent = locked ? "🔓 Kilidimi Aç" : "🔒 Seçimlerimi Kilitle";
         toggleLockBtn.className = locked ? "btn btn-sm" : "btn btn-gold btn-sm";
+        toggleLockBtn.disabled = cutoffPassed;
       }
       if (clearBtn) {
-        clearBtn.disabled = locked;
+        clearBtn.disabled = inputDisabled;
       }
       if (lockHint) {
-        lockHint.textContent = locked
-          ? "Saat seçimleriniz kilitlendi. Değiştirmek için 'Kilidimi Aç' butonunu kullanabilirsiniz."
-          : "Birden fazla saat seçebilirsiniz. Seçimleriniz canlı olarak kaydedilir; isterseniz kilitleyebilirsiniz.";
+        if (cutoffPassed) {
+          lockHint.textContent = "Cumartesi 18:00 itibarıyla saat ve kilit değişiklikleri kapandı; eşleşmeler netleştirildi.";
+        } else if (locked) {
+          lockHint.textContent = "Saat seçimleriniz kilitlendi (öncelikli havuzda). Değiştirmek için 'Kilidimi Aç' butonunu kullanabilirsiniz.";
+        } else {
+          lockHint.textContent = "Cumartesi 18:00'e kadar seçebilir/kilitleyebilirsiniz. Önce kilitliler, sonra kilitlememişler eşleşir.";
+        }
       }
 
       grid.innerHTML = TIME_SLOTS.map((slot) => {
@@ -1102,7 +1165,7 @@
           : `<span class="muted">Henüz oyuncu seçmedi</span>`;
 
         return `
-          <div class="slot-box ${selected ? "selected" : ""} ${locked ? "locked" : ""}" data-slot-id="${slot.id}">
+          <div class="slot-box ${selected ? "selected" : ""} ${inputDisabled ? "locked" : ""}" data-slot-id="${slot.id}">
             <div class="slot-time">${selected ? "✅ " : ""}${slot.label}</div>
             <div class="slot-meta">${slot.note} • ${players.length} oyuncu</div>
             <div class="slot-players">${chipsHtml}</div>
@@ -1133,11 +1196,11 @@
       if (unlockBtn) unlockBtn.classList.toggle("hidden", !state.matchesLocked);
 
       info.textContent = state.lastMatchRun
-        ? `Son gönderim: ${state.lastMatchRun} — ${state.matchesLocked ? "Atamalar kilitli." : "Atamalar açık."}`
-        : "Eşleştirmeleri oluşturup kilitleyebilir ve mailleri otomatik gönderebilirsiniz.";
+        ? `Son eşleştirme: ${state.lastMatchRun} — Önce kilitliler, sonra kilitlememişler eşleştirildi.`
+        : "Cumartesi 18:00'de otomatik eşleştirir; isterseniz 'Şimdi Eşleştir ve Gönder' ile hemen çalıştırabilirsiniz.";
 
       if (!state.matches.length) {
-        container.innerHTML = `<div class="muted">Henüz oluşturulmuş eşleşme bulunmuyor. Aynı saat dilimini seçen en az 2 oyuncu olduğunda 'Eşleştirmeleri Gönder' ile maçlar oluşturulur.</div>`;
+        container.innerHTML = `<div class="muted">Henüz oluşturulmuş eşleşme bulunmuyor. Aynı saat diliminde en az 2 oyuncu olduğunda eşleşmeler oluşturulur.</div>`;
         return;
       }
 
@@ -1157,7 +1220,7 @@
     function renderMails() {
       const container = document.getElementById("mailsContainer");
       if (!state.emailLogs.length) {
-        container.innerHTML = `<div class="muted">Henüz e-posta bildirimi oluşturulmadı. Admin Panelinden eşleştirmeleri gönderin.</div>`;
+        container.innerHTML = `<div class="muted">Henüz e-posta bildirimi oluşturulmadı.</div>`;
         return;
       }
 
@@ -1203,8 +1266,8 @@
           ? slots.map((s) => `<span class="chip me">${s}</span>`).join(" ")
           : `<span class="muted">Seçim yok</span>`;
         const statusBadge = locked
-          ? `<span class="badge badge-success">🔒 Kilitli</span>`
-          : `<span class="badge badge-info">🔓 Açık</span>`;
+          ? `<span class="badge badge-success">🔒 Kilitli (1. Öncelik)</span>`
+          : `<span class="badge badge-info">🔓 Açık (2. Öncelik)</span>`;
 
         return `
           <tr>
@@ -1298,6 +1361,7 @@
       currentUser = username;
       localStorage.setItem(SESSION_KEY, currentUser);
       renderAll();
+      checkSaturdayAutoMatch();
       showNotice(`Hoş geldin, ${username}!`, "success");
     });
 
@@ -1336,6 +1400,10 @@
 
     document.getElementById("clearMySlotsBtn").addEventListener("click", () => {
       if (!currentUser) return;
+      if (isSaturdayCutoffPassed()) {
+        showNotice("Cumartesi 18:00 geçtiği için saat seçimleri kapandı.", "warn");
+        return;
+      }
       if (isUserLocked(currentUser)) {
         showNotice("Saatleriniz kilitli. Önce kilidi açın.", "warn");
         return;
@@ -1357,7 +1425,7 @@
       });
     });
 
-    document.getElementById("sendMatchesBtn").addEventListener("click", sendMatches);
+    document.getElementById("sendMatchesBtn").addEventListener("click", () => runMatching({ manual: true }));
     document.getElementById("toggleLockBtn").addEventListener("click", unlockMatches);
     document.getElementById("sendAllEmailJsBtn").addEventListener("click", sendPendingEmailsAuto);
 
@@ -1379,6 +1447,8 @@
     updateSyncBadge();
     renderAll();
     initFirebase();
+    checkSaturdayAutoMatch();
+    setInterval(checkSaturdayAutoMatch, 30000);
   </script>
 </body>
 </html>
