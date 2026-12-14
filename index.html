@@ -1,1618 +1,211 @@
 <!DOCTYPE html>
-<html lang="tr" class="dark">
+<html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pegasus Age of Sigmar | Pazar Oyun Eşleşmeleri</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Cinzel (Fantastik Başlıklar) & Inter (Okunabilir Metinler) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- EmailJS SDK (Opsiyonel Gerçek E-Posta Gönderimi İçin) -->
-    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        display: ['Cinzel', 'serif'],
-                    },
-                    colors: {
-                        realm: {
-                            950: '#0b0c10',
-                            900: '#12141a',
-                            800: '#1a1d26',
-                            700: '#252936',
-                            gold: '#d4af37',
-                            goldLight: '#f3d060',
-                            goldDark: '#9e7f1b',
-                            crimson: '#8b1e24',
-                            crimsonBright: '#b8252d',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
-    <style>
-        body {
-            background-color: #0b0c10;
-            color: #e2e8f0;
-            background-image: 
-                radial-gradient(circle at 15% 50%, rgba(212, 175, 55, 0.04), transparent 25%),
-                radial-gradient(circle at 85% 30%, rgba(139, 30, 36, 0.06), transparent 25%);
-            min-height: 100vh;
-        }
-
-        .gold-border {
-            border: 1px solid rgba(212, 175, 55, 0.25);
-        }
-
-        .gold-border-bright {
-            border: 1px solid rgba(212, 175, 55, 0.6);
-            box-shadow: 0 0 15px rgba(212, 175, 55, 0.12);
-        }
-
-        .gold-gradient-text {
-            background: linear-gradient(135deg, #f3d060 0%, #d4af37 50%, #9e7f1b 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .btn-gold {
-            background: linear-gradient(135deg, #d4af37 0%, #aa8820 100%);
-            color: #0b0c10;
-            font-weight: 700;
-            transition: all 0.2s ease;
-        }
-        .btn-gold:hover {
-            background: linear-gradient(135deg, #f3d060 0%, #c79f27 100%);
-            transform: translateY(-1px);
-            box-shadow: 0 4px 14px rgba(212, 175, 55, 0.3);
-        }
-
-        .btn-crimson {
-            background: linear-gradient(135deg, #991b1b 0%, #7f1d1d 100%);
-            color: #fef2f2;
-            border: 1px solid rgba(248, 113, 113, 0.3);
-            transition: all 0.2s ease;
-        }
-        .btn-crimson:hover {
-            background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
-            box-shadow: 0 4px 14px rgba(185, 28, 28, 0.35);
-        }
-
-        /* Özel Kaydırma Çubuğu */
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #12141a;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #2d3343;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #d4af37;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(6px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .animate-fade-in {
-            animation: fadeIn 0.25s ease-out forwards;
-        }
-    </style>
-</head>
-<body class="antialiased flex flex-col justify-between selection:bg-realm-gold selection:text-realm-950">
-
-    <!-- Bildirim (Toast) Kutusu -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-    <!-- Modal / Onay Penceresi -->
-    <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-        <div class="bg-realm-900 gold-border-bright rounded-xl max-w-md w-full p-6 shadow-2xl animate-fade-in">
-            <div class="flex items-center gap-3 mb-3">
-                <div id="modal-icon" class="w-10 h-10 rounded-lg bg-realm-gold/10 flex items-center justify-center text-realm-gold text-xl">
-                    <i class="fa-solid fa-shield-halved"></i>
-                </div>
-                <h3 id="modal-title" class="font-display text-xl font-bold text-white">Onay Gerekli</h3>
-            </div>
-            <p id="modal-message" class="text-slate-300 text-sm leading-relaxed mb-6">İşlemi onaylıyor musunuz?</p>
-            <div class="flex justify-end gap-3">
-                <button id="modal-cancel" class="px-4 py-2 rounded-lg bg-realm-800 hover:bg-realm-700 text-slate-300 text-sm font-medium transition">İptal</button>
-                <button id="modal-confirm" class="px-4 py-2 rounded-lg btn-gold text-sm">Onayla</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Üst Navigasyon Çubuğu -->
-    <header class="sticky top-0 z-40 bg-realm-900/90 backdrop-blur-md border-b border-realm-gold/20">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16 sm:h-20">
-                <!-- Logo ve Başlık -->
-                <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
-                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-realm-gold/20 to-realm-crimson/20 gold-border flex items-center justify-center text-realm-gold text-xl sm:text-2xl shadow-inner">
-                        <i class="fa-solid fa-hammer"></i>
-                    </div>
-                    <div>
-                        <h1 class="font-display text-lg sm:text-xl font-bold tracking-wider gold-gradient-text leading-tight">
-                            PEGASUS AGE OF SIGMAR
-                        </h1>
-                        <p class="text-[11px] sm:text-xs text-slate-400 tracking-wide">Pazar Oyun Eşleşmeleri & Savaş Konseyi</p>
-                    </div>
-                </div>
-
-                <!-- Kullanıcı Bilgisi / Çıkış -->
-                <div id="header-user-area" class="hidden flex items-center gap-3 sm:gap-4">
-                    <div class="hidden md:flex flex-col items-end">
-                        <div class="flex items-center gap-2">
-                            <span id="header-user-name" class="text-sm font-semibold text-white">Oyuncu</span>
-                            <span id="header-admin-badge" class="hidden px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-realm-crimson text-white rounded-md">Yönetici</span>
-                        </div>
-                        <span id="header-user-faction" class="text-xs text-realm-gold">Stormcast Eternals</span>
-                    </div>
-                    <button onclick="logout()" class="p-2.5 sm:px-3.5 sm:py-2 rounded-lg bg-realm-800 hover:bg-realm-crimson/80 text-slate-300 hover:text-white border border-slate-700 hover:border-red-500/40 text-xs sm:text-sm font-medium transition flex items-center gap-2" title="Çıkış Yap">
-                        <i class="fa-solid fa-right-from-bracket"></i>
-                        <span class="hidden sm:inline">Çıkış</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <!-- ANA İÇERİK ALANI -->
-    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-
-        <!-- ========================================================= -->
-        <!-- 1. GİRİŞ VE KAYIT EKRANI (AUTH VIEW)                      -->
-        <!-- ========================================================= -->
-        <section id="auth-view" class="max-w-4xl mx-auto animate-fade-in">
-            <div class="text-center mb-8">
-                <span class="inline-block px-3 py-1 rounded-full bg-realm-gold/10 border border-realm-gold/30 text-realm-gold text-xs font-semibold tracking-wider uppercase mb-3">
-                    <i class="fa-solid fa-calendar-day mr-1.5"></i> Pazar Günü Savaş Konseyi
-                </span>
-                <h2 class="font-display text-2xl sm:text-4xl font-bold text-white mb-2">Pegasus Age of Sigmar Pazar Oyun Eşleşmeleri</h2>
-                <p class="text-slate-400 text-sm sm:text-base max-w-2xl mx-auto">
-                    Kullanıcı adı ile kayıt olun, oynamak istediğiniz saat dilimini seçin, program sizi rakibinizle eşleştirsin.
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <!-- Sol Taraf: Giriş / Kayıt Formları -->
-                <div class="lg:col-span-7 bg-realm-900 gold-border rounded-2xl p-6 sm:p-8 shadow-xl">
-                    <!-- Sekme Butonları -->
-                    <div class="grid grid-cols-2 gap-2 p-1 bg-realm-950 rounded-xl mb-6 border border-slate-800">
-                        <button id="tab-login-btn" onclick="toggleAuthMode('login')" class="py-2.5 rounded-lg text-sm font-semibold transition bg-realm-800 text-realm-gold shadow">
-                            <i class="fa-solid fa-key mr-1.5"></i> Giriş Yap
-                        </button>
-                        <button id="tab-register-btn" onclick="toggleAuthMode('register')" class="py-2.5 rounded-lg text-sm font-semibold transition text-slate-400 hover:text-white">
-                            <i class="fa-solid fa-user-plus mr-1.5"></i> Yeni Kayıt
-                        </button>
-                    </div>
-
-                    <!-- GİRİŞ FORMU -->
-                    <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
-                        <div>
-                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Kullanıcı Adı</label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500"><i class="fa-solid fa-user"></i></span>
-                                <input type="text" id="login-username" required placeholder="Örn: sigmar_lord" class="w-full pl-10 pr-4 py-3 rounded-xl bg-realm-950 border border-slate-700 focus:border-realm-gold focus:ring-1 focus:ring-realm-gold text-white text-sm outline-none transition">
-                            </div>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Şifre</label>
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500"><i class="fa-solid fa-lock"></i></span>
-                                <input type="password" id="login-password" required placeholder="••••••••" class="w-full pl-10 pr-4 py-3 rounded-xl bg-realm-950 border border-slate-700 focus:border-realm-gold focus:ring-1 focus:ring-realm-gold text-white text-sm outline-none transition">
-                            </div>
-                        </div>
-                        <button type="submit" class="w-full py-3.5 rounded-xl btn-gold text-sm uppercase tracking-wider mt-2 flex items-center justify-center gap-2">
-                            <span>Savaş Odasına Gir</span>
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </button>
-                    </form>
-
-                    <!-- KAYIT FORMU -->
-                    <form id="register-form" onsubmit="handleRegister(event)" class="space-y-4 hidden">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Kullanıcı Adı *</label>
-                                <input type="text" id="reg-username" required placeholder="kullanici_adi" class="w-full px-3.5 py-2.5 rounded-xl bg-realm-950 border border-slate-700 focus:border-realm-gold text-white text-sm outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Şifre *</label>
-                                <input type="password" id="reg-password" required placeholder="En az 4 karakter" minlength="4" class="w-full px-3.5 py-2.5 rounded-xl bg-realm-950 border border-slate-700 focus:border-realm-gold text-white text-sm outline-none">
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Ad Soyad *</label>
-                                <input type="text" id="reg-fullname" required placeholder="Örn: Ahmet Yılmaz" class="w-full px-3.5 py-2.5 rounded-xl bg-realm-950 border border-slate-700 focus:border-realm-gold text-white text-sm outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">E-Posta Adresi *</label>
-                                <input type="email" id="reg-email" required placeholder="ornek@mail.com" class="w-full px-3.5 py-2.5 rounded-xl bg-realm-950 border border-slate-700 focus:border-realm-gold text-white text-sm outline-none">
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Oynadığın Ordu (Faction) *</label>
-                            <select id="reg-faction" required class="w-full px-3.5 py-2.5 rounded-xl bg-realm-950 border border-slate-700 focus:border-realm-gold text-white text-sm outline-none">
-                                <optgroup label="Order (Düzen)">
-                                    <option value="Stormcast Eternals">Stormcast Eternals</option>
-                                    <option value="Cities of Sigmar">Cities of Sigmar</option>
-                                    <option value="Seraphon">Seraphon</option>
-                                    <option value="Sylvaneth">Sylvaneth</option>
-                                    <option value="Lumineth Realm-lords">Lumineth Realm-lords</option>
-                                    <option value="Idoneth Deepkin">Idoneth Deepkin</option>
-                                    <option value="Daughters of Khaine">Daughters of Khaine</option>
-                                    <option value="Fyreslayers">Fyreslayers</option>
-                                    <option value="Kharadron Overlords">Kharadron Overlords</option>
-                                </optgroup>
-                                <optgroup label="Chaos (Kaos)">
-                                    <option value="Slaves to Darkness">Slaves to Darkness</option>
-                                    <option value="Skaven">Skaven</option>
-                                    <option value="Blades of Khorne">Blades of Khorne</option>
-                                    <option value="Disciples of Tzeentch">Disciples of Tzeentch</option>
-                                    <option value="Maggotkin of Nurgle">Maggotkin of Nurgle</option>
-                                    <option value="Hedonites of Slaanesh">Hedonites of Slaanesh</option>
-                                </optgroup>
-                                <optgroup label="Death (Ölüm)">
-                                    <option value="Soulblight Gravelords">Soulblight Gravelords</option>
-                                    <option value="Ossiarch Bonereapers">Ossiarch Bonereapers</option>
-                                    <option value="Nighthaunt">Nighthaunt</option>
-                                    <option value="Flesh-eater Courts">Flesh-eater Courts</option>
-                                </optgroup>
-                                <optgroup label="Destruction (Yıkım)">
-                                    <option value="Orruk Warclans">Orruk Warclans</option>
-                                    <option value="Gloomspite Gitz">Gloomspite Gitz</option>
-                                    <option value="Ogor Mawtribes">Ogor Mawtribes</option>
-                                    <option value="Sons of Behemat">Sons of Behemat</option>
-                                </optgroup>
-                            </select>
-                        </div>
-
-                        <button type="submit" class="w-full py-3.5 rounded-xl btn-gold text-sm uppercase tracking-wider mt-2">
-                            <i class="fa-solid fa-scroll mr-1.5"></i> Kaydı Tamamla ve Giriş Yap
-                        </button>
-                    </form>
-                </div>
-
-                <!-- Sağ Taraf: Hızlı Demo Girişi -->
-                <div class="lg:col-span-5 bg-realm-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl">
-                    <div class="flex items-center justify-between mb-3">
-                        <h3 class="font-display text-base font-bold text-realm-gold flex items-center gap-2">
-                            <i class="fa-solid fa-bolt"></i> Hızlı Test & Demo Hesapları
-                        </h3>
-                        <button onclick="resetDemoData()" class="text-xs text-slate-400 hover:text-realm-gold underline" title="Örnek verileri sıfırla">
-                            Sıfırla
-                        </button>
-                    </div>
-                    <p class="text-xs text-slate-400 mb-4 leading-relaxed">
-                        Sistemi hemen denemek için aşağıdaki hazır komutan hesaplarından birine tek tıkla giriş yapabilirsiniz:
-                    </p>
-
-                    <div id="demo-accounts-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
-                        <!-- JS ile doldurulacak -->
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ========================================================= -->
-        <!-- 2. ANA KONTROL PANELİ (DASHBOARD VIEW)                    -->
-        <!-- ========================================================= -->
-        <section id="dashboard-view" class="hidden space-y-6 animate-fade-in">
-
-            <!-- Üst Bilgi Şeridi & Cumartesi 12:00 Durum Çubuğu -->
-            <div class="bg-gradient-to-r from-realm-900 via-realm-800 to-realm-900 gold-border rounded-2xl p-5 sm:p-6 shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div>
-                    <div class="flex flex-wrap items-center gap-2 mb-1">
-                        <span id="sunday-date-badge" class="px-2.5 py-0.5 rounded-md bg-realm-gold/15 text-realm-gold text-xs font-semibold border border-realm-gold/30">
-                            Bu Pazar
-                        </span>
-                        <span id="pairing-status-badge" class="px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 text-xs font-semibold border border-amber-500/30">
-                            <i class="fa-solid fa-hourglass-half mr-1"></i> Kayıtlar Açık (Cumartesi 12:00 Bekleniyor)
-                        </span>
-                    </div>
-                    <h2 class="font-display text-xl sm:text-2xl font-bold text-white mt-1">
-                        Hoş Geldin, <span id="dash-welcome-name" class="text-realm-gold">Komutan</span>
-                    </h2>
-                    <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
-                        Ordun: <strong id="dash-welcome-faction" class="text-slate-200"></strong> • E-Posta: <span id="dash-welcome-email" class="text-slate-300"></span>
-                    </p>
-                </div>
-
-                <!-- Hızlı Aksiyon Butonları (Özellikle Cumartesi 12:00 Simülasyonu) -->
-                <div class="flex flex-wrap items-center gap-3">
-                    <button onclick="triggerSaturdayMatching()" class="px-4 py-3 rounded-xl btn-crimson text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-lg">
-                        <i class="fa-solid fa-swords"></i>
-                        <span>Cumartesi 12:00 Eşleştirmeyi Çalıştır</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Navigasyon Sekmeleri -->
-            <div class="flex overflow-x-auto gap-2 pb-1 border-b border-slate-800">
-                <button onclick="switchSubTab('availability')" id="subtab-btn-availability" class="subtab-btn px-4 py-2.5 rounded-t-xl text-sm font-semibold flex items-center gap-2 whitespace-nowrap bg-realm-800 text-realm-gold border-t border-x border-realm-gold/30">
-                    <i class="fa-solid fa-clock"></i> Saat Seçimi & Katılımcılar
-                </button>
-                <button onclick="switchSubTab('pairings')" id="subtab-btn-pairings" class="subtab-btn px-4 py-2.5 rounded-t-xl text-sm font-semibold flex items-center gap-2 whitespace-nowrap text-slate-400 hover:text-white">
-                    <i class="fa-solid fa-chess-board"></i> Eşleşmeler & Fikstür
-                    <span id="badge-pairings-count" class="px-1.5 py-0.5 text-[10px] rounded-full bg-realm-700 text-slate-200">0</span>
-                </button>
-                <button onclick="switchSubTab('emails')" id="subtab-btn-emails" class="subtab-btn px-4 py-2.5 rounded-t-xl text-sm font-semibold flex items-center gap-2 whitespace-nowrap text-slate-400 hover:text-white">
-                    <i class="fa-solid fa-envelope-open-text"></i> E-Posta Bildirimleri
-                    <span id="badge-emails-count" class="px-1.5 py-0.5 text-[10px] rounded-full bg-realm-crimson text-white">0</span>
-                </button>
-                <button onclick="switchSubTab('settings')" id="subtab-btn-settings" class="subtab-btn px-4 py-2.5 rounded-t-xl text-sm font-semibold flex items-center gap-2 whitespace-nowrap text-slate-400 hover:text-white">
-                    <i class="fa-solid fa-sliders"></i> Yönetici & Mail Ayarları
-                </button>
-            </div>
-
-            <!-- ===================================================== -->
-            <!-- ALT SEKME 1: SAAT SEÇİMİ VE KATILIMCILAR              -->
-            <!-- ===================================================== -->
-            <div id="subtab-availability" class="subtab-content space-y-6 animate-fade-in">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    
-                    <!-- Sol: Kendi Saat Dilimi Seçim Kartı -->
-                    <div class="lg:col-span-5 bg-realm-900 gold-border rounded-2xl p-6 shadow-xl">
-                        <h3 class="font-display text-lg font-bold text-white mb-1 flex items-center gap-2">
-                            <i class="fa-solid fa-calendar-check text-realm-gold"></i> Pazar Müsaitlik Seçimin
-                        </h3>
-                        <p class="text-xs text-slate-400 mb-5">
-                            Oynamak istediğin saat dilimlerini işaretle. Birden fazla seçebilirsin; sistem seni en uygun rakiple tek bir seansa eşleştirecektir.
-                        </p>
-
-                        <div class="space-y-3" id="slot-selection-container">
-                            <!-- Slot 1: 10:00 - 13:00 -->
-                            <label class="slot-card block cursor-pointer relative rounded-xl p-4 bg-realm-950 border border-slate-800 hover:border-realm-gold/50 transition select-none">
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center gap-3.5">
-                                        <input type="checkbox" value="10-13" class="slot-checkbox w-5 h-5 rounded accent-amber-500 cursor-pointer">
-                                        <div>
-                                            <div class="font-bold text-white text-base">10:00 – 13:00</div>
-                                            <div class="text-xs text-slate-400"><i class="fa-solid fa-sun text-amber-400 mr-1"></i> Sabah Seansı (2000 Puan)</div>
-                                        </div>
-                                    </div>
-                                    <span id="slot-count-10-13" class="px-2.5 py-1 rounded-lg bg-realm-800 text-xs font-semibold text-realm-gold">0 Oyuncu</span>
-                                </div>
-                            </label>
-
-                            <!-- Slot 2: 15:00 - 18:00 -->
-                            <label class="slot-card block cursor-pointer relative rounded-xl p-4 bg-realm-950 border border-slate-800 hover:border-realm-gold/50 transition select-none">
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center gap-3.5">
-                                        <input type="checkbox" value="15-18" class="slot-checkbox w-5 h-5 rounded accent-amber-500 cursor-pointer">
-                                        <div>
-                                            <div class="font-bold text-white text-base">15:00 – 18:00</div>
-                                            <div class="text-xs text-slate-400"><i class="fa-solid fa-cloud-sun text-orange-400 mr-1"></i> Öğleden Sonra Seansı (2000 Puan)</div>
-                                        </div>
-                                    </div>
-                                    <span id="slot-count-15-18" class="px-2.5 py-1 rounded-lg bg-realm-800 text-xs font-semibold text-realm-gold">0 Oyuncu</span>
-                                </div>
-                            </label>
-
-                            <!-- Slot 3: 18:00 - 21:00 -->
-                            <label class="slot-card block cursor-pointer relative rounded-xl p-4 bg-realm-950 border border-slate-800 hover:border-realm-gold/50 transition select-none">
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center gap-3.5">
-                                        <input type="checkbox" value="18-21" class="slot-checkbox w-5 h-5 rounded accent-amber-500 cursor-pointer">
-                                        <div>
-                                            <div class="font-bold text-white text-base">18:00 – 21:00</div>
-                                            <div class="text-xs text-slate-400"><i class="fa-solid fa-moon text-indigo-400 mr-1"></i> Akşam Seansı (2000 Puan)</div>
-                                        </div>
-                                    </div>
-                                    <span id="slot-count-18-21" class="px-2.5 py-1 rounded-lg bg-realm-800 text-xs font-semibold text-realm-gold">0 Oyuncu</span>
-                                </div>
-                            </label>
-                        </div>
-
-                        <!-- Tercih: Birden fazla maç oynamak ister misin? -->
-                        <div class="mt-4 pt-4 border-t border-slate-800">
-                            <label class="flex items-start gap-3 cursor-pointer">
-                                <input type="checkbox" id="multi-game-checkbox" class="mt-1 w-4 h-4 rounded accent-amber-500">
-                                <span class="text-xs text-slate-300 leading-relaxed">
-                                    <strong>Çoklu Maç İzni:</strong> Eğer açıkta kalan oyuncu olursa, seçtiğim diğer saat diliminde ikinci bir maç daha oynayabilirim.
-                                </span>
-                            </label>
-                        </div>
-
-                        <button onclick="saveMyAvailability()" class="w-full mt-5 py-3.5 rounded-xl btn-gold text-sm uppercase tracking-wider flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-floppy-disk"></i> Tercihlerimi Kaydet
-                        </button>
-                    </div>
-
-                    <!-- Sağ: Bu Pazar Kayıt Olan Tüm Oyuncular -->
-                    <div class="lg:col-span-7 bg-realm-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                            <div>
-                                <h3 class="font-display text-lg font-bold text-white flex items-center gap-2">
-                                    <i class="fa-solid fa-users text-realm-gold"></i> Savaş Listesi (Katılımcılar)
-                                </h3>
-                                <p class="text-xs text-slate-400">Hangi komutanların hangi saatlere kayıt olduğunu anlık görebilirsiniz.</p>
-                            </div>
-                            <span id="total-active-players" class="px-3 py-1 rounded-full bg-realm-800 border border-slate-700 text-xs font-semibold text-realm-gold self-start">
-                                0 Aktif Oyuncu
-                            </span>
-                        </div>
-
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
-                                <thead>
-                                    <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
-                                        <th class="py-3 px-3">Komutan</th>
-                                        <th class="py-3 px-3">Ordu</th>
-                                        <th class="py-3 px-3 text-center">10-13</th>
-                                        <th class="py-3 px-3 text-center">15-18</th>
-                                        <th class="py-3 px-3 text-center">18-21</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="players-roster-tbody" class="divide-y divide-slate-800/70 text-sm">
-                                    <!-- JS ile doldurulacak -->
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ===================================================== -->
-            <!-- ALT SEKME 2: EŞLEŞMELER & FİKSTÜR                     -->
-            <!-- ===================================================== -->
-            <div id="subtab-pairings" class="subtab-content hidden space-y-6 animate-fade-in">
-                <div class="bg-realm-900 gold-border rounded-2xl p-6 shadow-xl">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
-                        <div>
-                            <h3 class="font-display text-xl font-bold text-white flex items-center gap-2">
-                                <i class="fa-solid fa-trophy text-realm-gold"></i> Pazar Günü Resmi Savaş Fikstürü
-                            </h3>
-                            <p id="pairings-timestamp" class="text-xs text-slate-400 mt-1">
-                                Henüz eşleştirme çalıştırılmadı. Cumartesi 12:00'de veya yukarıdaki butona basarak eşleştirmeyi başlatabilirsiniz.
-                            </p>
-                        </div>
-                        <div class="flex flex-wrap gap-2">
-                            <button onclick="triggerSaturdayMatching()" class="px-4 py-2 rounded-xl btn-gold text-xs font-bold flex items-center gap-2">
-                                <i class="fa-solid fa-rotate"></i> Yeniden Eşleştir
-                            </button>
-                            <button onclick="copyFixtureText()" class="px-4 py-2 rounded-xl bg-realm-800 hover:bg-realm-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-2">
-                                <i class="fa-solid fa-copy"></i> WhatsApp/Discord İçin Kopyala
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Eşleşme Kartları Konteyneri -->
-                    <div id="pairings-list-container" class="space-y-4">
-                        <!-- JS ile doldurulacak -->
-                    </div>
-
-                    <!-- Açıkta Kalan / Yedek Oyuncular -->
-                    <div id="unmatched-players-box" class="hidden mt-6 p-4 rounded-xl bg-amber-950/30 border border-amber-500/30">
-                        <h4 class="text-sm font-bold text-amber-400 flex items-center gap-2 mb-2">
-                            <i class="fa-solid fa-user-clock"></i> Eşleşemeyen / Yedek Bekleyen Oyuncular
-                        </h4>
-                        <p class="text-xs text-slate-300 mb-3">
-                            Tek sayıda oyuncu olması veya saat uyuşmazlığı nedeniyle aşağıdaki komutanlar bu turda boşta kaldı:
-                        </p>
-                        <div id="unmatched-players-list" class="flex flex-wrap gap-2"></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ===================================================== -->
-            <!-- ALT SEKME 3: E-POSTA BİLDİRİMLERİ                     -->
-            <!-- ===================================================== -->
-            <div id="subtab-emails" class="subtab-content hidden space-y-6 animate-fade-in">
-                <div class="bg-realm-900 gold-border rounded-2xl p-6 shadow-xl">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
-                        <div>
-                            <h3 class="font-display text-xl font-bold text-white flex items-center gap-2">
-                                <i class="fa-solid fa-envelope-circle-check text-realm-gold"></i> Oyuncu E-Posta Bildirim Merkezi
-                            </h3>
-                            <p class="text-xs text-slate-400 mt-1">
-                                Eşleştirme tamamlandığında her oyuncuya özel hazırlanan e-posta bildirimleri burada listelenir. Gerçek mail istemcinizle gönderebilir veya otomatik API bağlayabilirsiniz.
-                            </p>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span id="email-mode-indicator" class="px-3 py-1.5 rounded-lg bg-realm-800 border border-slate-700 text-xs text-slate-300">
-                                <i class="fa-solid fa-paper-plane text-realm-gold mr-1"></i> Mod: Hazır Taslak & Mailto
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Filtre: Sadece Benim Maillerim / Tüm Mailler -->
-                    <div class="flex items-center justify-between mb-4">
-                        <div class="flex gap-2">
-                            <button onclick="setEmailFilter('mine')" id="filter-email-mine" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-realm-gold text-realm-950">
-                                Bana Gelenler
-                            </button>
-                            <button onclick="setEmailFilter('all')" id="filter-email-all" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-realm-800 text-slate-300 hover:text-white">
-                                Tüm Gönderimler (Yönetici Görünümü)
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="emails-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <!-- JS ile doldurulacak -->
-                    </div>
-                </div>
-            </div>
-
-            <!-- ===================================================== -->
-            <!-- ALT SEKME 4: YÖNETİCİ & E-POSTA API AYARLARI          -->
-            <!-- ===================================================== -->
-            <div id="subtab-settings" class="subtab-content hidden space-y-6 animate-fade-in">
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    
-                    <!-- Gerçek E-Posta Gönderimi (EmailJS Entegrasyonu) -->
-                    <div class="bg-realm-900 gold-border rounded-2xl p-6 shadow-xl">
-                        <h3 class="font-display text-lg font-bold text-white mb-2 flex items-center gap-2">
-                            <i class="fa-solid fa-server text-realm-gold"></i> Otomatik E-Posta Gönderim Ayarları (EmailJS)
-                        </h3>
-                        <p class="text-xs text-slate-400 mb-4 leading-relaxed">
-                            Tarayıcı üzerinden arka uç sunucusu olmadan gerçek e-posta göndermek için ücretsiz <strong>EmailJS</strong> hesabınızın anahtarlarını girebilirsiniz. Boş bırakırsanız sistem e-posta taslaklarını otomatik oluşturur ve tek tıkla mail uygulamanızdan göndermenizi sağlar.
-                        </p>
-
-                        <form onsubmit="saveEmailSettings(event)" class="space-y-3">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-400 mb-1">EmailJS Public Key</label>
-                                <input type="text" id="cfg-emailjs-key" placeholder="Örn: user_xxxxxxxxxxxxx" class="w-full px-3.5 py-2.5 rounded-xl bg-realm-950 border border-slate-700 text-white text-sm outline-none focus:border-realm-gold">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-400 mb-1">Service ID</label>
-                                <input type="text" id="cfg-emailjs-service" placeholder="Örn: service_gmail" class="w-full px-3.5 py-2.5 rounded-xl bg-realm-950 border border-slate-700 text-white text-sm outline-none focus:border-realm-gold">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-400 mb-1">Template ID (Parametreler: to_email, to_name, subject, message)</label>
-                                <input type="text" id="cfg-emailjs-template" placeholder="Örn: template_aos_match" class="w-full px-3.5 py-2.5 rounded-xl bg-realm-950 border border-slate-700 text-white text-sm outline-none focus:border-realm-gold">
-                            </div>
-                            <button type="submit" class="w-full py-3 rounded-xl btn-gold text-xs uppercase tracking-wider mt-2">
-                                <i class="fa-solid fa-check mr-1"></i> E-Posta Ayarlarını Kaydet
-                            </button>
-                        </form>
-                    </div>
-
-                    <!-- Veri Yönetimi & Yedekleme -->
-                    <div class="bg-realm-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between">
-                        <div>
-                            <h3 class="font-display text-lg font-bold text-white mb-2 flex items-center gap-2">
-                                <i class="fa-solid fa-database text-realm-gold"></i> Veri Yönetimi & Yedekleme
-                            </h3>
-                            <p class="text-xs text-slate-400 mb-4 leading-relaxed">
-                                Tüm oyuncu kayıtları, saat seçimleri ve eşleşmeler tarayıcınızda güvenle saklanır. Kulüp yöneticisi olarak verileri JSON formatında dışa aktarabilir veya başka bir cihaza yükleyebilirsiniz.
-                            </p>
-
-                            <div class="space-y-3">
-                                <button onclick="exportDataJSON()" class="w-full py-3 px-4 rounded-xl bg-realm-800 hover:bg-realm-700 text-white border border-slate-700 text-xs font-semibold flex items-center justify-center gap-2 transition">
-                                    <i class="fa-solid fa-download text-realm-gold"></i> Tüm Verileri JSON Olarak İndir
-                                </button>
-
-                                <label class="w-full py-3 px-4 rounded-xl bg-realm-800 hover:bg-realm-700 text-white border border-slate-700 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition">
-                                    <i class="fa-solid fa-upload text-realm-gold"></i> JSON Yedeğinden Geri Yükle
-                                    <input type="file" accept=".json" onchange="importDataJSON(event)" class="hidden">
-                                </label>
-                            </div>
-                        </div>
-
-                        <div class="mt-6 pt-4 border-t border-slate-800">
-                            <button onclick="confirmResetAll()" class="w-full py-2.5 px-4 rounded-xl bg-red-950/50 hover:bg-red-900/60 text-red-300 border border-red-800/50 text-xs font-semibold flex items-center justify-center gap-2 transition">
-                                <i class="fa-solid fa-trash-can"></i> Sistemi Sıfırla ve Demo Verilerini Yükle
-                            </button>
-                        </div>
-                    </div>
-
-                </div>
-            </div>
-
-        </section>
-    </main>
-
-    <!-- Alt Bilgi (Footer) -->
-    <footer class="border-t border-slate-900 bg-realm-950 py-5 px-4 text-center text-xs text-slate-500">
-        <p>Mortal Realms Pazar Eşleştirme Sistemi • Warhammer Age of Sigmar Topluluk Aracı</p>
-    </footer>
-
-    <!-- ========================================================= -->
-    <!-- UYGULAMA MANTIĞI VE ALGORİTMALAR (JAVASCRIPT)             -->
-    <!-- ========================================================= -->
-    <script>
-        // Sabitler ve Zaman Dilimi Tanımları
-        const STORAGE_KEY = 'aos_sunday_matchmaker_v1';
-        const SLOTS_META = {
-            '10-13': { label: '10:00 - 13:00', title: 'Sabah Seansı' },
-            '15-18': { label: '15:00 - 18:00', title: 'Öğleden Sonra Seansı' },
-            '18-21': { label: '18:00 - 21:00', title: 'Akşam Seansı' }
-        };
-
-        // Uygulama Durumu (State)
-        let appState = {
-            users: [],
-            currentUserId: null,
-            pairings: [],
-            unmatched: [],
-            emails: [],
-            lastMatchedAt: null,
-            emailConfig: {
-                publicKey: '',
-                serviceId: '',
-                templateId: ''
-            }
-        };
-
-        let emailFilterMode = 'mine'; // 'mine' | 'all'
-
-        // Başlangıç Demo Verileri
-        function getDefaultDemoUsers() {
-            return [
-                {
-                    id: 'u_admin',
-                    username: 'admin',
-                    password: '123',
-                    fullName: 'Bastian Carthalos (Yönetici)',
-                    email: 'admin@mortalrealms.club',
-                    faction: 'Stormcast Eternals',
-                    slots: ['10-13', '15-18'],
-                    allowMultiGame: false,
-                    isAdmin: true
-                },
-                {
-                    id: 'u_1',
-                    username: 'archaon',
-                    password: '123',
-                    fullName: 'Kaan Demir',
-                    email: 'kaan.demir@ornekmail.com',
-                    faction: 'Slaves to Darkness',
-                    slots: ['10-13', '18-21'],
-                    allowMultiGame: false,
-                    isAdmin: false
-                },
-                {
-                    id: 'u_2',
-                    username: 'nagash',
-                    password: '123',
-                    fullName: 'Selin Kaya',
-                    email: 'selin.kaya@ornekmail.com',
-                    faction: 'Ossiarch Bonereapers',
-                    slots: ['15-18', '18-21'],
-                    allowMultiGame: false,
-                    isAdmin: false
-                },
-                {
-                    id: 'u_3',
-                    username: 'gordrakk',
-                    password: '123',
-                    fullName: 'Mert Öztürk',
-                    email: 'mert.ozturk@ornekmail.com',
-                    faction: 'Orruk Warclans',
-                    slots: ['10-13'],
-                    allowMultiGame: false,
-                    isAdmin: false
-                },
-                {
-                    id: 'u_4',
-                    username: 'teclis',
-                    password: '123',
-                    fullName: 'Elif Arslan',
-                    email: 'elif.arslan@ornekmail.com',
-                    faction: 'Lumineth Realm-lords',
-                    slots: ['15-18'],
-                    allowMultiGame: false,
-                    isAdmin: false
-                },
-                {
-                    id: 'u_5',
-                    username: 'thanquol',
-                    password: '123',
-                    fullName: 'Burak Şahin',
-                    email: 'burak.sahin@ornekmail.com',
-                    faction: 'Skaven',
-                    slots: ['18-21'],
-                    allowMultiGame: true,
-                    isAdmin: false
-                }
-            ];
-        }
-
-        // Sayfa Yüklendiğinde Çalışacak Başlatıcı
-        window.onload = function () {
-            loadState();
-            calculateNextSundayDate();
-            renderDemoAccountsList();
-
-            if (appState.currentUserId && getCurrentUser()) {
-                showDashboard();
-            } else {
-                showAuthView();
-            }
-        };
-
-        // Yerel Depolamadan Durumu Yükle
-        function loadState() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    appState = { ...appState, ...parsed };
-                } else {
-                    appState.users = getDefaultDemoUsers();
-                    saveState();
-                }
-            } catch (err) {
-                console.error('Veri yükleme hatası:', err);
-                appState.users = getDefaultDemoUsers();
-            }
-        }
-
-        // Durumu Yerel Depolamaya Kaydet
-        function saveState() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-            } catch (err) {
-                showToast('Veri kaydedilirken tarayıcı depolama hatası oluştu.', 'error');
-            }
-        }
-
-        // Önümüzdeki Pazar Tarihini Hesapla
-        function calculateNextSundayDate() {
-            const now = new Date();
-            const day = now.getDay(); // 0: Pazar, 6: Cumartesi
-            const diff = day === 0 ? 0 : 7 - day;
-            const sunday = new Date(now);
-            sunday.setDate(now.getDate() + diff);
-
-            const options = { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' };
-            const formatted = sunday.toLocaleDateString('tr-TR', options);
-            const badge = document.getElementById('sunday-date-badge');
-            if (badge) badge.textContent = formatted;
-            return formatted;
-        }
-
-        // Aktif Kullanıcıyı Getir
-        function getCurrentUser() {
-            return appState.users.find(u => u.id === appState.currentUserId) || null;
-        }
-
-        // =========================================================
-        // KİMLİK DOĞRULAMA (GİRİŞ / KAYIT / ÇIKIŞ)
-        // =========================================================
-
-        function toggleAuthMode(mode) {
-            const loginForm = document.getElementById('login-form');
-            const regForm = document.getElementById('register-form');
-            const loginBtn = document.getElementById('tab-login-btn');
-            const regBtn = document.getElementById('tab-register-btn');
-
-            if (mode === 'login') {
-                loginForm.classList.remove('hidden');
-                regForm.classList.add('hidden');
-                loginBtn.className = 'py-2.5 rounded-lg text-sm font-semibold transition bg-realm-800 text-realm-gold shadow';
-                regBtn.className = 'py-2.5 rounded-lg text-sm font-semibold transition text-slate-400 hover:text-white';
-            } else {
-                loginForm.classList.add('hidden');
-                regForm.classList.remove('hidden');
-                regBtn.className = 'py-2.5 rounded-lg text-sm font-semibold transition bg-realm-800 text-realm-gold shadow';
-                loginBtn.className = 'py-2.5 rounded-lg text-sm font-semibold transition text-slate-400 hover:text-white';
-            }
-        }
-
-        function handleLogin(e) {
-            e.preventDefault();
-            const username = document.getElementById('login-username').value.trim().toLowerCase();
-            const password = document.getElementById('login-password').value;
-
-            const user = appState.users.find(
-                u => u.username.toLowerCase() === username && u.password === password
-            );
-
-            if (!user) {
-                showToast('Kullanıcı adı veya şifre hatalı!', 'error');
-                return;
-            }
-
-            appState.currentUserId = user.id;
-            saveState();
-            showToast(`Hoş geldin ${user.fullName}!`, 'success');
-            showDashboard();
-        }
-
-        function handleRegister(e) {
-            e.preventDefault();
-            const username = document.getElementById('reg-username').value.trim();
-            const password = document.getElementById('reg-password').value;
-            const fullName = document.getElementById('reg-fullname').value.trim();
-            const email = document.getElementById('reg-email').value.trim();
-            const faction = document.getElementById('reg-faction').value;
-
-            if (appState.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
-                showToast('Bu kullanıcı adı zaten alınmış!', 'error');
-                return;
-            }
-
-            const newUser = {
-                id: 'u_' + Date.now(),
-                username,
-                password,
-                fullName,
-                email,
-                faction,
-                slots: ['15-18'], // Varsayılan öneri
-                allowMultiGame: false,
-                isAdmin: false
-            };
-
-            appState.users.push(newUser);
-            appState.currentUserId = newUser.id;
-            saveState();
-
-            showToast('Kaydın oluşturuldu! Şimdi Pazar saatlerini seçebilirsin.', 'success');
-            showDashboard();
-        }
-
-        function quickDemoLogin(userId) {
-            const user = appState.users.find(u => u.id === userId);
-            if (user) {
-                appState.currentUserId = user.id;
-                saveState();
-                showToast(`${user.fullName} olarak giriş yapıldı.`, 'success');
-                showDashboard();
-            }
-        }
-
-        function logout() {
-            appState.currentUserId = null;
-            saveState();
-            showAuthView();
-            showToast('Oturum kapatıldı.', 'info');
-        }
-
-        function renderDemoAccountsList() {
-            const container = document.getElementById('demo-accounts-list');
-            if (!container) return;
-
-            container.innerHTML = appState.users.map(user => `
-                <div class="flex items-center justify-between p-3 rounded-xl bg-realm-950/90 border border-slate-800 hover:border-realm-gold/40 transition">
-                    <div class="min-w-0 pr-2">
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-bold text-white truncate">${user.fullName}</span>
-                            ${user.isAdmin ? '<span class="px-1.5 py-0.2 text-[9px] bg-realm-crimson text-white rounded font-bold">ADMIN</span>' : ''}
-                        </div>
-                        <div class="text-[11px] text-realm-gold truncate">${user.faction}</div>
-                        <div class="text-[10px] text-slate-500">Kullanıcı: <code class="text-slate-300">${user.username}</code> • Şifre: <code class="text-slate-300">${user.password}</code></div>
-                    </div>
-                    <button onclick="quickDemoLogin('${user.id}')" class="shrink-0 px-3 py-1.5 rounded-lg bg-realm-800 hover:bg-realm-gold hover:text-realm-950 text-realm-gold text-xs font-semibold transition">
-                        Giriş
-                    </button>
-                </div>
-            `).join('');
-        }
-
-        // =========================================================
-        // EKRAN GEÇİŞLERİ VE ARAYÜZ GÜNCELLEME
-        // =========================================================
-
-        function showAuthView() {
-            document.getElementById('auth-view').classList.remove('hidden');
-            document.getElementById('dashboard-view').classList.add('hidden');
-            document.getElementById('header-user-area').classList.add('hidden');
-            renderDemoAccountsList();
-        }
-
-        function showDashboard() {
-            const user = getCurrentUser();
-            if (!user) return showAuthView();
-
-            document.getElementById('auth-view').classList.add('hidden');
-            document.getElementById('dashboard-view').classList.remove('hidden');
-            document.getElementById('header-user-area').classList.remove('hidden');
-
-            // Üst Bar Bilgileri
-            document.getElementById('header-user-name').textContent = user.fullName;
-            document.getElementById('header-user-faction').textContent = user.faction;
-            const adminBadge = document.getElementById('header-admin-badge');
-            if (user.isAdmin) adminBadge.classList.remove('hidden');
-            else adminBadge.classList.add('hidden');
-
-            // Karşılama Kartı
-            document.getElementById('dash-welcome-name').textContent = user.fullName;
-            document.getElementById('dash-welcome-faction').textContent = user.faction;
-            document.getElementById('dash-welcome-email').textContent = user.email;
-
-            // Ayar Formunu Doldur
-            document.getElementById('cfg-emailjs-key').value = appState.emailConfig.publicKey || '';
-            document.getElementById('cfg-emailjs-service').value = appState.emailConfig.serviceId || '';
-            document.getElementById('cfg-emailjs-template').value = appState.emailConfig.templateId || '';
-
-            updateAllDashboardViews();
-        }
-
-        function switchSubTab(tabName) {
-            document.querySelectorAll('.subtab-content').forEach(el => el.classList.add('hidden'));
-            document.querySelectorAll('.subtab-btn').forEach(btn => {
-                btn.className = 'subtab-btn px-4 py-2.5 rounded-t-xl text-sm font-semibold flex items-center gap-2 whitespace-nowrap text-slate-400 hover:text-white';
-            });
-
-            document.getElementById(`subtab-${tabName}`).classList.remove('hidden');
-            const activeBtn = document.getElementById(`subtab-btn-${tabName}`);
-            activeBtn.className = 'subtab-btn px-4 py-2.5 rounded-t-xl text-sm font-semibold flex items-center gap-2 whitespace-nowrap bg-realm-800 text-realm-gold border-t border-x border-realm-gold/30';
-        }
-
-        function updateAllDashboardViews() {
-            renderSlotSelection();
-            renderRosterTable();
-            renderPairingsView();
-            renderEmailsView();
-            updateStatusBadges();
-        }
-
-        function updateStatusBadges() {
-            const statusBadge = document.getElementById('pairing-status-badge');
-            if (appState.pairings.length > 0) {
-                statusBadge.className = 'px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 text-xs font-semibold border border-emerald-500/30';
-                statusBadge.innerHTML = `<i class="fa-solid fa-check-circle mr-1"></i> Eşleşmeler Yayınlandı (${appState.pairings.length} Masa)`;
-            } else {
-                statusBadge.className = 'px-2.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 text-xs font-semibold border border-amber-500/30';
-                statusBadge.innerHTML = `<i class="fa-solid fa-hourglass-half mr-1"></i> Kayıtlar Açık (Cumartesi 12:00 Bekleniyor)`;
-            }
-
-            document.getElementById('badge-pairings-count').textContent = appState.pairings.length;
-
-            const user = getCurrentUser();
-            const myEmailCount = user ? appState.emails.filter(e => e.toUserId === user.id).length : 0;
-            document.getElementById('badge-emails-count').textContent = myEmailCount;
-        }
-
-        // =========================================================
-        // SAAT SEÇİMİ VE KATILIMCI LİSTESİ
-        // =========================================================
-
-        function renderSlotSelection() {
-            const user = getCurrentUser();
-            if (!user) return;
-
-            // Checkboxları işaretle
-            document.querySelectorAll('.slot-checkbox').forEach(cb => {
-                cb.checked = user.slots.includes(cb.value);
-                const card = cb.closest('.slot-card');
-                if (cb.checked) {
-                    card.classList.add('border-realm-gold', 'bg-realm-800/70');
-                    card.classList.remove('border-slate-800', 'bg-realm-950');
-                } else {
-                    card.classList.remove('border-realm-gold', 'bg-realm-800/70');
-                    card.classList.add('border-slate-800', 'bg-realm-950');
-                }
-            });
-
-            document.getElementById('multi-game-checkbox').checked = !!user.allowMultiGame;
-
-            // Her saat dilimi için kaç kişi kayıtlı hesapla
-            ['10-13', '15-18', '18-21'].forEach(slotKey => {
-                const count = appState.users.filter(u => u.slots && u.slots.includes(slotKey)).length;
-                document.getElementById(`slot-count-${slotKey}`).textContent = `${count} Oyuncu`;
-            });
-        }
-
-        // Checkbox değişiminde kart rengini anında güncelle
-        document.addEventListener('change', (e) => {
-            if (e.target.classList.contains('slot-checkbox')) {
-                const card = e.target.closest('.slot-card');
-                if (e.target.checked) {
-                    card.classList.add('border-realm-gold', 'bg-realm-800/70');
-                    card.classList.remove('border-slate-800', 'bg-realm-950');
-                } else {
-                    card.classList.remove('border-realm-gold', 'bg-realm-800/70');
-                    card.classList.add('border-slate-800', 'bg-realm-950');
-                }
-            }
-        });
-
-        function saveMyAvailability() {
-            const user = getCurrentUser();
-            if (!user) return;
-
-            const selectedSlots = [];
-            document.querySelectorAll('.slot-checkbox:checked').forEach(cb => {
-                selectedSlots.push(cb.value);
-            });
-
-            user.slots = selectedSlots;
-            user.allowMultiGame = document.getElementById('multi-game-checkbox').checked;
-
-            saveState();
-            renderSlotSelection();
-            renderRosterTable();
-
-            if (selectedSlots.length === 0) {
-                showToast('Hiçbir saat seçmedin. Bu Pazar pas geçiyorsun.', 'info');
-            } else {
-                showToast(`Pazar tercihlerin kaydedildi! (${selectedSlots.length} seans seçildi)`, 'success');
-            }
-        }
-
-        function renderRosterTable() {
-            const tbody = document.getElementById('players-roster-tbody');
-            const activePlayers = appState.users.filter(u => u.slots && u.slots.length > 0);
-            document.getElementById('total-active-players').textContent = `${activePlayers.length} Aktif Oyuncu`;
-
-            const checkIcon = '<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 text-xs"><i class="fa-solid fa-check"></i></span>';
-            const crossIcon = '<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-800/60 text-slate-600 text-xs"><i class="fa-solid fa-minus"></i></span>';
-
-            tbody.innerHTML = appState.users.map(u => {
-                const hasAny = u.slots && u.slots.length > 0;
-                return `
-                    <tr class="hover:bg-realm-800/40 transition ${!hasAny ? 'opacity-50' : ''}">
-                        <td class="py-3 px-3">
-                            <div class="font-semibold text-white">${u.fullName}</div>
-                            <div class="text-[11px] text-slate-400">@${u.username} ${u.allowMultiGame ? '<span class="text-amber-400 ml-1" title="Çoklu maç oynayabilir">• 2x Maç</span>' : ''}</div>
-                        </td>
-                        <td class="py-3 px-3">
-                            <span class="px-2.5 py-1 rounded-md bg-realm-950 border border-slate-800 text-xs text-realm-gold font-medium">
-                                ${u.faction}
-                            </span>
-                        </td>
-                        <td class="py-3 px-3 text-center">${u.slots.includes('10-13') ? checkIcon : crossIcon}</td>
-                        <td class="py-3 px-3 text-center">${u.slots.includes('15-18') ? checkIcon : crossIcon}</td>
-                        <td class="py-3 px-3 text-center">${u.slots.includes('18-21') ? checkIcon : crossIcon}</td>
-                    </tr>
-                `;
-            }).join('');
-        }
-
-        // =========================================================
-        // AKILLI EŞLEŞTİRME ALGORİTMASI (CUMARTESİ 12:00 MOTORU)
-        // =========================================================
-
-        function triggerSaturdayMatching() {
-            const activeUsers = appState.users.filter(u => u.slots && u.slots.length > 0);
-            if (activeUsers.length < 2) {
-                showToast('Eşleştirme için en az 2 müsait oyuncu gereklidir!', 'error');
-                return;
-            }
-
-            // Her oyuncunun kaç maç aldığını takip et
-            const matchCount = {};
-            activeUsers.forEach(u => matchCount[u.id] = 0);
-
-            const generatedPairings = [];
-            const slotKeys = ['10-13', '15-18', '18-21'];
-
-            // Adım 1: Esnekliği en az olan (tek saat seçen) oyunculara öncelik vererek maksimum eşleşme sağla
-            // Önce standart (1 maç) eşleştirmeleri yap
-            const slotsOrderedByScarcity = [...slotKeys].sort((a, b) => {
-                const countA = activeUsers.filter(u => u.slots.includes(a)).length;
-                const countB = activeUsers.filter(u => u.slots.includes(b)).length;
-                return countA - countB;
-            });
-
-            // Her saat dilimi için uygun oyuncuları topla ve eşleştir
-            // Oyuncuları müsaitlik sayısına göre sırala (az seçeneği olan önce yerleşsin ki açıkta kalmasın)
-            slotsOrderedByScarcity.forEach(slot => {
-                let candidates = activeUsers.filter(u => 
-                    u.slots.includes(slot) && matchCount[u.id] === 0
-                );
-
-                // Az alternatifi olanı öne al, eşitlikte hafif rastgelelik ekle
-                candidates.sort((a, b) => {
-                    if (a.slots.length !== b.slots.length) {
-                        return a.slots.length - b.slots.length;
-                    }
-                    return Math.random() - 0.5;
-                });
-
-                while (candidates.length >= 2) {
-                    const p1 = candidates.shift();
-                    // Mümkünse farklı orduya sahip bir rakip bul
-                    let opponentIdx = candidates.findIndex(c => c.faction !== p1.faction);
-                    if (opponentIdx === -1) opponentIdx = 0;
-
-                    const p2 = candidates.splice(opponentIdx, 1)[0];
-
-                    matchCount[p1.id]++;
-                    matchCount[p2.id]++;
-
-                    generatedPairings.push({
-                        id: 'm_' + Date.now() + '_' + generatedPairings.length,
-                        tableNo: generatedPairings.length + 1,
-                        slot: slot,
-                        player1: { id: p1.id, fullName: p1.fullName, faction: p1.faction, email: p1.email },
-                        player2: { id: p2.id, fullName: p2.fullName, faction: p2.faction, email: p2.email }
-                    });
-                }
-            });
-
-            // Adım 2: Hâlâ hiç maç alamamış bir oyuncu varsa ve "Çoklu Maç İzni" veren biri o saatte boşsa onu eşleştir
-            const stillUnmatched = activeUsers.filter(u => matchCount[u.id] === 0);
-            stillUnmatched.forEach(lonelyPlayer => {
-                if (matchCount[lonelyPlayer.id] > 0) return;
-
-                for (const slot of lonelyPlayer.slots) {
-                    // O saatte henüz maçı olmayan ama başka saatte 1 maç almış "allowMultiGame" oyuncusu ara
-                    const busyInThisSlotIds = new Set();
-                    generatedPairings.filter(p => p.slot === slot).forEach(p => {
-                        busyInThisSlotIds.add(p.player1.id);
-                        busyInThisSlotIds.add(p.player2.id);
-                    });
-
-                    const helper = activeUsers.find(u => 
-                        u.id !== lonelyPlayer.id &&
-                        u.allowMultiGame &&
-                        u.slots.includes(slot) &&
-                        !busyInThisSlotIds.has(u.id) &&
-                        matchCount[u.id] < 2
-                    );
-
-                    if (helper) {
-                        matchCount[lonelyPlayer.id]++;
-                        matchCount[helper.id]++;
-                        generatedPairings.push({
-                            id: 'm_' + Date.now() + '_' + generatedPairings.length,
-                            tableNo: generatedPairings.length + 1,
-                            slot: slot,
-                            player1: { id: lonelyPlayer.id, fullName: lonelyPlayer.fullName, faction: lonelyPlayer.faction, email: lonelyPlayer.email },
-                            player2: { id: helper.id, fullName: helper.fullName, faction: helper.faction, email: helper.email }
-                        });
-                        break;
-                    }
-                }
-            });
-
-            // Saat sırasına göre diz ve Masa Numaralarını düzenle
-            const slotOrderMap = { '10-13': 1, '15-18': 2, '18-21': 3 };
-            generatedPairings.sort((a, b) => slotOrderMap[a.slot] - slotOrderMap[b.slot]);
-            generatedPairings.forEach((p, idx) => p.tableNo = idx + 1);
-
-            // Açıkta kalanları kaydet
-            const finalUnmatched = activeUsers
-                .filter(u => matchCount[u.id] === 0)
-                .map(u => ({ id: u.id, fullName: u.fullName, faction: u.faction, slots: u.slots }));
-
-            appState.pairings = generatedPairings;
-            appState.unmatched = finalUnmatched;
-            appState.lastMatchedAt = new Date().toLocaleString('tr-TR');
-
-            // E-posta bildirimlerini oluştur ve (varsa API ile) gönder
-            generateAndDispatchEmails(generatedPairings, finalUnmatched);
-
-            saveState();
-            updateAllDashboardViews();
-            switchSubTab('pairings');
-
-            showToast(`Eşleştirme tamamlandı! ${generatedPairings.length} masa kuruldu ve bildirimler hazırlandı.`, 'success');
-        }
-
-        // =========================================================
-        // E-POSTA BİLDİRİM OLUŞTURMA & GÖNDERME SİSTEMİ
-        // =========================================================
-
-        function generateAndDispatchEmails(pairings, unmatched) {
-            const sundayDate = calculateNextSundayDate();
-            const newEmails = [];
-
-            pairings.forEach(match => {
-                const slotInfo = SLOTS_META[match.slot];
-
-                // Oyuncu 1 için Mail
-                newEmails.push(createMatchEmailObj(match.player1, match.player2, match.tableNo, slotInfo, sundayDate));
-                // Oyuncu 2 için Mail
-                newEmails.push(createMatchEmailObj(match.player2, match.player1, match.tableNo, slotInfo, sundayDate));
-            });
-
-            // Açıkta kalan oyunculara bilgilendirme maili
-            unmatched.forEach(u => {
-                const userObj = appState.users.find(x => x.id === u.id);
-                if (!userObj) return;
-                const slotNames = u.slots.map(s => SLOTS_META[s].label).join(', ');
-                newEmails.push({
-                    id: 'mail_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-                    toUserId: userObj.id,
-                    toName: userObj.fullName,
-                    toEmail: userObj.email,
-                    subject: `[AoS Pazar Ligi] ${sundayDate} - Yedek Listesi Bilgilendirmesi`,
-                    body: `Selam ${userObj.fullName},\n\n${sundayDate} tarihli Warhammer Age of Sigmar oyun günü için seçtiğin (${slotNames}) saat dilimlerinde oyuncu sayısının tek kalması nedeniyle bu turda yedek/bekleme listesinde yer aldın.\n\nSon dakika iptali olması durumunda yönetici seninle iletişime geçecektir.\n\nSigmar seninle olsun!`,
-                    status: 'Taslak Hazır',
-                    createdAt: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
-                });
-            });
-
-            appState.emails = newEmails;
-
-            // Eğer EmailJS ayarları girilmişse gerçek gönderim dene
-            if (appState.emailConfig.publicKey && appState.emailConfig.serviceId && appState.emailConfig.templateId) {
-                sendRealEmailsViaEmailJS(newEmails);
-            }
-        }
-
-        function createMatchEmailObj(recipient, opponent, tableNo, slotInfo, sundayDate) {
-            const subject = `[AoS Pazar Maçı] Masa ${tableNo} • ${slotInfo.label} (${opponent.faction})`;
-            const body = `Selam ${recipient.fullName},\n\nCumartesi 12:00 itibarıyla Pazar günü (${sundayDate}) oynanacak Warhammer Age of Sigmar eşleşmen belli oldu!\n\n` +
-                         `⚔️ KARŞILAŞMA DETAYLARI ⚔️\n` +
-                         `• Tarih: ${sundayDate}\n` +
-                         `• Saat Dilimi: ${slotInfo.label} (${slotInfo.title})\n` +
-                         `• Masa Numarası: Masa ${tableNo}\n` +
-                         `• Rakibin: ${opponent.fullName}\n` +
-                         `• Rakip Ordusu: ${opponent.faction}\n` +
-                         `• Rakip E-Posta: ${opponent.email}\n\n` +
-                         `Lütfen maç saatinden 15 dakika önce ordun ve zarlarınla masada hazır bulun. İyi oyunlar!`;
-
-            return {
-                id: 'mail_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-                toUserId: recipient.id,
-                toName: recipient.fullName,
-                toEmail: recipient.email,
-                subject,
-                body,
-                status: 'Taslak Hazır',
-                createdAt: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
-            };
-        }
-
-        async function sendRealEmailsViaEmailJS(emailsList) {
-            try {
-                emailjs.init(appState.emailConfig.publicKey);
-                let sentCount = 0;
-
-                for (const mail of emailsList) {
-                    await emailjs.send(appState.emailConfig.serviceId, appState.emailConfig.templateId, {
-                        to_email: mail.toEmail,
-                        to_name: mail.toName,
-                        subject: mail.subject,
-                        message: mail.body
-                    });
-                    mail.status = 'Gönderildi (EmailJS)';
-                    sentCount++;
-                }
-
-                saveState();
-                renderEmailsView();
-                showToast(`${sentCount} oyuncuya gerçek e-posta başarıyla gönderildi!`, 'success');
-            } catch (error) {
-                console.error('EmailJS Hatası:', error);
-                showToast('EmailJS gönderiminde hata oluştu, anahtarlarınızı kontrol edin. Taslaklar hazır.', 'error');
-            }
-        }
-
-        // =========================================================
-        // EŞLEŞME VE E-POSTA EKRANLARINI RENDER ETME
-        // =========================================================
-
-        function renderPairingsView() {
-            const container = document.getElementById('pairings-list-container');
-            const timestampEl = document.getElementById('pairings-timestamp');
-            const unmatchedBox = document.getElementById('unmatched-players-box');
-            const unmatchedList = document.getElementById('unmatched-players-list');
-
-            if (appState.lastMatchedAt) {
-                timestampEl.innerHTML = `Son Eşleştirme Zamanı: <strong class="text-realm-gold">${appState.lastMatchedAt}</strong> • Toplam <strong>${appState.pairings.length}</strong> karşılaşma planlandı.`;
-            }
-
-            if (appState.pairings.length === 0) {
-                container.innerHTML = `
-                    <div class="text-center py-12 px-4 rounded-xl bg-realm-950/60 border border-dashed border-slate-800">
-                        <i class="fa-solid fa-dice-d20 text-4xl text-slate-600 mb-3"></i>
-                        <h4 class="text-base font-semibold text-slate-300">Henüz Eşleştirme Yapılmadı</h4>
-                        <p class="text-xs text-slate-500 max-w-md mx-auto mt-1">
-                            Oyuncular saat dilimlerini seçtikten sonra yukarıdaki <strong>"Cumartesi 12:00 Eşleştirmeyi Çalıştır"</strong> butonuna basarak fikstürü oluşturabilirsiniz.
-                        </p>
-                    </div>
-                `;
-                unmatchedBox.classList.add('hidden');
-                return;
-            }
-
-            const currentUser = getCurrentUser();
-
-            container.innerHTML = appState.pairings.map(match => {
-                const slotInfo = SLOTS_META[match.slot];
-                const isMyMatch = currentUser && (match.player1.id === currentUser.id || match.player2.id === currentUser.id);
-
-                return `
-                    <div class="rounded-xl p-4 sm:p-5 bg-realm-950 border ${isMyMatch ? 'border-realm-gold shadow-lg shadow-realm-gold/10' : 'border-slate-800'} transition">
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-slate-800/80">
-                            <div class="flex items-center gap-2.5">
-                                <span class="px-3 py-1 rounded-lg bg-realm-gold text-realm-950 font-display font-bold text-xs uppercase tracking-wider">
-                                    Masa ${match.tableNo}
-                                </span>
-                                <span class="text-sm font-bold text-white">
-                                    <i class="fa-regular fa-clock text-realm-gold mr-1"></i> ${slotInfo.label}
-                                </span>
-                                <span class="hidden sm:inline text-xs text-slate-400">(${slotInfo.title})</span>
-                            </div>
-                            ${isMyMatch ? '<span class="px-2.5 py-0.5 rounded-full bg-realm-gold/20 text-realm-gold text-[11px] font-bold"><i class="fa-solid fa-star mr-1"></i> Senin Maçın</span>' : ''}
-                        </div>
-
-                        <div class="grid grid-cols-1 md:grid-cols-11 items-center gap-3">
-                            <!-- Oyuncu 1 -->
-                            <div class="md:col-span-5 p-3 rounded-lg bg-realm-900 border border-slate-800/80 flex items-center justify-between">
-                                <div>
-                                    <div class="font-bold text-white text-sm sm:text-base">${match.player1.fullName}</div>
-                                    <div class="text-xs text-realm-gold font-medium">${match.player1.faction}</div>
-                                </div>
-                                <i class="fa-solid fa-shield text-slate-600 text-lg"></i>
-                            </div>
-
-                            <!-- VS -->
-                            <div class="md:col-span-1 text-center">
-                                <span class="inline-block px-2.5 py-1 rounded-full bg-realm-crimson/30 border border-realm-crimson text-red-300 font-display font-bold text-xs">
-                                    VS
-                                </span>
-                            </div>
-
-                            <!-- Oyuncu 2 -->
-                            <div class="md:col-span-5 p-3 rounded-lg bg-realm-900 border border-slate-800/80 flex items-center justify-between">
-                                <div>
-                                    <div class="font-bold text-white text-sm sm:text-base">${match.player2.fullName}</div>
-                                    <div class="text-xs text-realm-gold font-medium">${match.player2.faction}</div>
-                                </div>
-                                <i class="fa-solid fa-khanda text-slate-600 text-lg"></i>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            // Yedek / Açıkta Kalan Oyuncular
-            if (appState.unmatched && appState.unmatched.length > 0) {
-                unmatchedBox.classList.remove('hidden');
-                unmatchedList.innerHTML = appState.unmatched.map(u => `
-                    <span class="px-3 py-1.5 rounded-lg bg-realm-950 border border-amber-500/30 text-xs text-slate-200">
-                        <strong>${u.fullName}</strong> (${u.faction}) — Seçilen: ${u.slots.map(s => SLOTS_META[s].label).join(', ')}
-                    </span>
-                `).join('');
-            } else {
-                unmatchedBox.classList.add('hidden');
-            }
-        }
-
-        function setEmailFilter(mode) {
-            emailFilterMode = mode;
-            const btnMine = document.getElementById('filter-email-mine');
-            const btnAll = document.getElementById('filter-email-all');
-
-            if (mode === 'mine') {
-                btnMine.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-realm-gold text-realm-950';
-                btnAll.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-realm-800 text-slate-300 hover:text-white';
-            } else {
-                btnAll.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-realm-gold text-realm-950';
-                btnMine.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-realm-800 text-slate-300 hover:text-white';
-            }
-            renderEmailsView();
-        }
-
-        function renderEmailsView() {
-            const container = document.getElementById('emails-list-container');
-            const currentUser = getCurrentUser();
-            if (!currentUser) return;
-
-            const filtered = emailFilterMode === 'mine'
-                ? appState.emails.filter(e => e.toUserId === currentUser.id)
-                : appState.emails;
-
-            if (filtered.length === 0) {
-                container.innerHTML = `
-                    <div class="col-span-full text-center py-10 px-4 rounded-xl bg-realm-950/60 border border-dashed border-slate-800">
-                        <i class="fa-regular fa-envelope text-3xl text-slate-600 mb-2"></i>
-                        <p class="text-sm text-slate-400">Bu görünümde henüz oluşturulmuş bir e-posta bildirimi bulunmuyor.</p>
-                    </div>
-                `;
-                return;
-            }
-
-            container.innerHTML = filtered.map(mail => {
-                const mailtoHref = `mailto:${encodeURIComponent(mail.toEmail)}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`;
-                return `
-                    <div class="rounded-xl p-4 bg-realm-950 border border-slate-800 flex flex-col justify-between gap-3">
-                        <div>
-                            <div class="flex items-center justify-between gap-2 mb-2">
-                                <span class="text-xs font-bold text-realm-gold truncate">Alıcı: ${mail.toName}</span>
-                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${mail.status.includes('Gönderildi') ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-300'}">
-                                    ${mail.status} • ${mail.createdAt}
-                                </span>
-                            </div>
-                            <div class="text-[11px] text-slate-400 mb-1">E-Posta: <span class="text-slate-300">${mail.toEmail}</span></div>
-                            <div class="text-xs font-semibold text-white bg-realm-900 p-2 rounded-lg border border-slate-800/80 mb-2">
-                                ${mail.subject}
-                            </div>
-                            <pre class="text-[11px] text-slate-300 whitespace-pre-wrap font-sans bg-realm-900/50 p-3 rounded-lg border border-slate-800/50 max-h-40 overflow-y-auto leading-relaxed">${mail.body}</pre>
-                        </div>
-
-                        <div class="flex items-center gap-2 pt-2 border-t border-slate-800/80">
-                            <a href="${mailtoHref}" class="flex-1 py-2 px-3 rounded-lg btn-gold text-xs text-center flex items-center justify-center gap-1.5">
-                                <i class="fa-solid fa-paper-plane"></i> Mail Uygulamasında Aç
-                            </a>
-                            <button onclick="copySingleEmail('${mail.id}')" class="py-2 px-3 rounded-lg bg-realm-800 hover:bg-realm-700 text-slate-200 text-xs font-semibold" title="Metni Kopyala">
-                                <i class="fa-solid fa-copy"></i>
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        // =========================================================
-        // KOPYALAMA, AYARLAR VE YEDEKLEME FONKSİYONLARI
-        // =========================================================
-
-        function copyTextFallback(text) {
-            const textarea = document.createElement('textarea');
-            textarea.value = text;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.select();
-            try {
-                document.execCommand('copy');
-                showToast('Panoya kopyalandı!', 'success');
-            } catch (err) {
-                showToast('Kopyalama başarısız oldu.', 'error');
-            }
-            document.body.removeChild(textarea);
-        }
-
-        function copyFixtureText() {
-            if (appState.pairings.length === 0) {
-                showToast('Kopyalanacak eşleşme bulunamadı.', 'error');
-                return;
-            }
-            const sundayDate = calculateNextSundayDate();
-            let text = `⚔️ *WARHAMMER AGE OF SIGMAR - PAZAR FİKSTÜRÜ* ⚔️\n📅 ${sundayDate}\n\n`;
-            appState.pairings.forEach(m => {
-                text += `🎲 *Masa ${m.tableNo}* | ⏰ ${SLOTS_META[m.slot].label}\n`;
-                text += `   ${m.player1.fullName} (${m.player1.faction}) vs ${m.player2.fullName} (${m.player2.faction})\n\n`;
-            });
-            copyTextFallback(text);
-        }
-
-        function copySingleEmail(mailId) {
-            const mail = appState.emails.find(m => m.id === mailId);
-            if (mail) {
-                copyTextFallback(`Alıcı: ${mail.toEmail}\nKonu: ${mail.subject}\n\n${mail.body}`);
-            }
-        }
-
-        function saveEmailSettings(e) {
-            e.preventDefault();
-            appState.emailConfig = {
-                publicKey: document.getElementById('cfg-emailjs-key').value.trim(),
-                serviceId: document.getElementById('cfg-emailjs-service').value.trim(),
-                templateId: document.getElementById('cfg-emailjs-template').value.trim()
-            };
-            saveState();
-
-            const indicator = document.getElementById('email-mode-indicator');
-            if (appState.emailConfig.publicKey && appState.emailConfig.serviceId && appState.emailConfig.templateId) {
-                indicator.innerHTML = `<i class="fa-solid fa-bolt text-emerald-400 mr-1"></i> Mod: Otomatik EmailJS Aktif`;
-                showToast('EmailJS ayarları kaydedildi! Eşleştirme anında otomatik mail atılacak.', 'success');
-            } else {
-                indicator.innerHTML = `<i class="fa-solid fa-paper-plane text-realm-gold mr-1"></i> Mod: Hazır Taslak & Mailto`;
-                showToast('Ayarlar kaydedildi (Taslak/Mailto modu aktif).', 'info');
-            }
-        }
-
-        function exportDataJSON() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
-            const downloadAnchor = document.createElement('a');
-            downloadAnchor.setAttribute("href", dataStr);
-            downloadAnchor.setAttribute("download", `aos_pazar_yedek_${new Date().toISOString().slice(0,10)}.json`);
-            document.body.appendChild(downloadAnchor);
-            downloadAnchor.click();
-            downloadAnchor.remove();
-            showToast('JSON yedek dosyası indirildi.', 'success');
-        }
-
-        function importDataJSON(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const imported = JSON.parse(e.target.result);
-                    if (imported && Array.isArray(imported.users)) {
-                        appState = { ...appState, ...imported };
-                        saveState();
-                        updateAllDashboardViews();
-                        showToast('Veriler başarıyla içe aktarıldı!', 'success');
-                    } else {
-                        showToast('Geçersiz JSON dosya formatı!', 'error');
-                    }
-                } catch (err) {
-                    showToast('Dosya okunamadı!', 'error');
-                }
-            };
-            reader.readAsText(file);
-        }
-
-        function resetDemoData() {
-            appState = {
-                users: getDefaultDemoUsers(),
-                currentUserId: null,
-                pairings: [],
-                unmatched: [],
-                emails: [],
-                lastMatchedAt: null,
-                emailConfig: appState.emailConfig
-            };
-            saveState();
-            showAuthView();
-            showToast('Demo verileri başlangıç durumuna döndürüldü.', 'info');
-        }
-
-        function confirmResetAll() {
-            openConfirmModal(
-                'Sistemi Sıfırla',
-                'Tüm yeni kayıtlar ve eşleşmeler silinip başlangıç demo oyuncularına dönülecek. Emin misiniz?',
-                () => {
-                    resetDemoData();
-                }
-            );
-        }
-
-        // =========================================================
-        // ÖZEL MODAL & BİLDİRİM (TOAST) YARDIMCILARI
-        // =========================================================
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-
-            const colors = {
-                success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
-                error: 'bg-red-950/95 border-red-500/60 text-red-200',
-                info: 'bg-realm-900/95 border-realm-gold/60 text-slate-200'
-            };
-
-            const icons = {
-                success: 'fa-circle-check text-emerald-400',
-                error: 'fa-circle-exclamation text-red-400',
-                info: 'fa-circle-info text-realm-gold'
-            };
-
-            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-2xl backdrop-blur-md text-xs sm:text-sm animate-fade-in ${colors[type] || colors.info}`;
-            toast.innerHTML = `
-                <i class="fa-solid ${icons[type] || icons.info} text-base shrink-0"></i>
-                <span class="flex-1 leading-snug">${message}</span>
-            `;
-
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.3s ease';
-                setTimeout(() => toast.remove(), 300);
-            }, 3500);
-        }
-
-        function openConfirmModal(title, message, onConfirm) {
-            const modal = document.getElementById('custom-modal');
-            document.getElementById('modal-title').textContent = title;
-            document.getElementById('modal-message').textContent = message;
-
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-
-            const close = () => {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            };
-
-            document.getElementById('modal-cancel').onclick = close;
-            document.getElementById('modal-confirm').onclick = () => {
-                close();
-                if (onConfirm) onConfirm();
-            };
-        }
-    </script>
-</body>
-</html>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pegasus Age of Sigmar Pazar Oyun Eşleşmeleri</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0b0d12;
+      --bg-card: #131722;
+      --bg-card-hover: #191e2d;
+      --bg-input: #0e111a;
+      --border: #252c3d;
+      --border-gold: rgba(212, 175, 55, 0.35);
+      --gold: #d4af37;
+      --gold-light: #f0d269;
+      --crimson: #b91c1c;
+      --crimson-bright: #ef4444;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --sky: #38bdf8;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(185, 28, 28, 0.14), transparent 42%),
+        radial-gradient(circle at 85% 15%, rgba(212, 175, 55, 0.12), transparent 45%),
+        var(--bg-dark);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Cinzel', Georgia, serif;
+      letter-spacing: 0.03em;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 24px 18px 64px;
+    }
+
+    header.top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 22px;
+      background: linear-gradient(135deg, rgba(19, 23, 34, 0.96), rgba(15, 18, 28, 0.96));
+      border: 1px solid var(--border-gold);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-emblem {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(185, 28, 28, 0.28), rgba(212, 175, 55, 0.22));
+      border: 1px solid var(--border-gold);
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      color: var(--gold-light);
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      color: var(--gold-light);
+    }
+
+    .brand p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+    }
+
+    .sync-badge.warn {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-hover);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #c59b27, #e5be46);
+      color: #0b0d12;
+      border: none;
+    }
+
+    .btn-gold:hover {
+      background: linear-gradient(135deg, #d4af37, #f5d775);
+    }
+
+    .btn-crimson {
+      background: linear-gradient(135deg, #991b1b, #dc2626);
+      color: #fff;
+      border: 1px solid rgba(248, 113, 113, 0.4);
+    }
+
+    .btn-emerald {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .auth-wrapper {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .auth-wrapper { grid-template-columns: 1fr; }
+    }
+
+    .hero-banner {
+      padding: 28px;
+      border-radius: var(--radius);
+      background:
+        linear-gradient(135deg, rgba(185, 28, 28, 0.22), rgba(19, 23, 34, 0.94) 55%),
+        var(--bg-card);
+      border: 1px solid var(--border-gold);
+      margin-bottom: 18px;
+    }
+
+    .hero-banner .tag {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(212, 175, 55, 0.15);
+      color: var(--gold-light);
+      border: 1px solid var(--border-gold);
+      margin-bottom: 12
