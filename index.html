@@ -809,21 +809,18 @@
       }
     }
 
+    // Yalnızca seçimini kilitlemiş oyuncular eşleştirmeye dahil edilir
     function buildPrioritizedCandidatesForSlot(slotId) {
       const lockedUsers = [];
-      const unlockedUsers = [];
 
       Object.keys(state.users).forEach((username) => {
+        if (!isUserLocked(username)) return;
         const slots = sanitizeSlots(state.availability[username]);
         if (!slots.includes(slotId)) return;
-        if (isUserLocked(username)) {
-          if (!lockedUsers.includes(username)) lockedUsers.push(username);
-        } else {
-          if (!unlockedUsers.includes(username)) unlockedUsers.push(username);
-        }
+        if (!lockedUsers.includes(username)) lockedUsers.push(username);
       });
 
-      return [...lockedUsers, ...unlockedUsers];
+      return lockedUsers;
     }
 
     async function runMatching({ manual = false } = {}) {
@@ -891,7 +888,7 @@
 
       if (!newMatches.length) {
         isMatchingNow = false;
-        if (manual) showNotice("Eşleşecek uygun oyuncu çifti bulunamadı.", "warn");
+        if (manual) showNotice("Eşleşecek yeterli kilitli oyuncu çifti bulunamadı.", "warn");
         return;
       }
 
