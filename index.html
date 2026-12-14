@@ -131,6 +131,12 @@
       border-color: rgba(239, 68, 68, 0.42);
     }
 
+    .btn-confirm {
+      background: #dc2626;
+      color: #fff;
+      border-color: #fca5a5;
+    }
+
     .btn-success {
       background: rgba(16, 185, 129, 0.16);
       color: #6ee7b7;
@@ -261,6 +267,11 @@
       padding: 16px;
     }
 
+    .match-card.my-match {
+      border-color: var(--gold);
+      background: linear-gradient(180deg, rgba(212, 175, 55, 0.12), rgba(14, 17, 24, 0.98));
+    }
+
     .match-slot {
       font-size: 0.82rem;
       font-weight: 700;
@@ -327,7 +338,7 @@
         </div>
       </div>
       <div class="top-actions">
-        <span id="syncBadge" class="sync-badge">● Firebase Ortak Veritabanı Aktif</span>
+        <span id="syncBadge" class="sync-badge">● Sistem Aktif</span>
         <div id="userSessionControls" class="hidden" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <span id="currentUserBadge" class="badge badge-gold"></span>
           <button id="logoutBtn" class="btn btn-sm" type="button">Çıkış Yap</button>
@@ -395,7 +406,7 @@
         <div class="card-header">
           <div>
             <div class="card-title">Pazar Günü Oynanabilecek Saat Dilimleri</div>
-            <div id="playerLockHint" class="card-subtitle">Birden fazla saat seçebilirsiniz. Seçimleriniz ortak veritabanına anında kaydedilir.</div>
+            <div id="playerLockHint" class="card-subtitle">Birden fazla saat seçebilirsiniz. Seçimleriniz canlı olarak kaydedilir.</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <span id="myLockBadge" class="badge badge-info">🔓 Seçimler Açık</span>
@@ -404,6 +415,16 @@
           </div>
         </div>
         <div id="slotsGrid" class="slots-grid"></div>
+
+        <div style="margin-top:24px;padding-top:18px;border-top:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <div>
+              <h3 style="color:var(--gold-light);font-size:1rem;">⚔️ Kesinleşen Pazar Eşleşmeleri</h3>
+              <div id="publicMatchStatus" class="muted">Eşleşmeler henüz kesinleşmedi.</div>
+            </div>
+          </div>
+          <div id="publicMatchesContainer" class="match-grid"></div>
+        </div>
       </section>
 
       <section id="playersTab" class="card hidden">
@@ -483,7 +504,6 @@
             <span id="lockStatusBadge" class="badge badge-info">🔓 Kilit Açık</span>
             <button id="sendMatchesBtn" class="btn btn-gold btn-sm" type="button">⚔️ Eşleştirmeleri Gönder</button>
             <button id="toggleLockBtn" class="btn btn-sm hidden" type="button">🔓 Kilidi Aç</button>
-            <button id="deleteTestAccountsBtn" class="btn btn-danger btn-sm" type="button">🧪 Test Hesaplarını Sil</button>
             <button id="clearAllSlotsAndMatchesBtn" class="btn btn-sm" type="button">🧹 Saatleri ve Maçları Sıfırla</button>
           </div>
         </div>
@@ -524,7 +544,6 @@
     };
 
     const ADMIN_USERS = ["eghontas"];
-    const TEST_USERNAMES = ["kaan_aos", "deniz_sigmar", "mert_khorne"];
 
     const TIME_SLOTS = [
       { id: "10:00-13:00", label: "10:00 – 13:00", note: "1. Seans" },
@@ -567,6 +586,8 @@
     let dbRef = null;
     let firebaseConnected = false;
     let isSendingBatch = false;
+    let pendingDeleteUser = null;
+    let deleteConfirmTimer = null;
 
     function isAdmin(username = currentUser) {
       return Boolean(username && ADMIN_USERS.includes(username));
@@ -687,10 +708,10 @@
       const badge = document.getElementById("syncBadge");
       if (firebaseConnected) {
         badge.className = "sync-badge";
-        badge.textContent = "● Firebase Ortak Veritabanı Aktif";
+        badge.textContent = "● Sistem Aktif";
       } else {
         badge.className = "sync-badge warn";
-        badge.textContent = "● Yerel + Firebase Senkron Modu";
+        badge.textContent = "● Yerel Senkron Modu";
       }
     }
 
@@ -927,29 +948,27 @@
       }
       if (!state.users[username]) return;
 
+      if (pendingDeleteUser !== username) {
+        pendingDeleteUser = username;
+        clearTimeout(deleteConfirmTimer);
+        deleteConfirmTimer = setTimeout(() => {
+          if (pendingDeleteUser === username) {
+            pendingDeleteUser = null;
+            renderAdminUsers();
+          }
+        }, 5000);
+        renderAdminUsers();
+        showNotice(`"${username}" kullanıcısını silmek için tekrar "Emin misin? Sil" butonuna basın.`, "warn");
+        return;
+      }
+
+      pendingDeleteUser = null;
+      clearTimeout(deleteConfirmTimer);
       delete state.users[username];
       delete state.availability[username];
       delete state.userLocks[username];
       persistState();
       showNotice(`${username} hesabı silindi.`, "success");
-    }
-
-    function deleteTestAccounts() {
-      if (!isAdmin()) return;
-      let removedCount = 0;
-      TEST_USERNAMES.forEach((u) => {
-        if (state.users[u]) {
-          delete state.users[u];
-          delete state.availability[u];
-          delete state.userLocks[u];
-          removedCount += 1;
-        }
-      });
-      persistState();
-      showNotice(
-        removedCount > 0 ? `${removedCount} adet test hesabı silindi.` : "Silinecek test hesabı bulunamadı.",
-        removedCount > 0 ? "success" : "info"
-      );
     }
 
     function clearAllSlotsAndMatches() {
@@ -1013,6 +1032,35 @@
       }
     }
 
+    function renderPublicMatches() {
+      const statusEl = document.getElementById("publicMatchStatus");
+      const container = document.getElementById("publicMatchesContainer");
+      if (!statusEl || !container) return;
+
+      if (!state.matchesLocked || !state.matches.length) {
+        statusEl.textContent = "Eşleşmeler henüz kesinleşmedi. Admin eşleştirmeleri gönderdiğinde burada listelenir.";
+        container.innerHTML = `<div class="muted">Henüz kesinleşmiş Pazar maçı bulunmuyor.</div>`;
+        return;
+      }
+
+      statusEl.textContent = `Kesinleşen eşleşmeler (${state.lastMatchRun || "Kilitli"}) — Sizin maçınız altın çerçeve ile vurgulanır.`;
+
+      container.innerHTML = state.matches.map((m) => {
+        const isMine = currentUser && (m.player1 === currentUser || m.player2 === currentUser);
+        return `
+          <div class="match-card ${isMine ? "my-match" : ""}">
+            <div class="match-slot">🕒 ${m.slotLabel}${isMine ? " • SENİN MAÇIN" : ""}</div>
+            <div class="vs-line">
+              <span>${m.player1}</span>
+              <span class="vs-pill">VS</span>
+              <span>${m.player2}</span>
+            </div>
+            <div class="muted">📍 ${m.venue}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
     function renderSlots() {
       const grid = document.getElementById("slotsGrid");
       const mySlots = currentUser ? sanitizeSlots(state.availability[currentUser]) : [];
@@ -1037,7 +1085,7 @@
       if (lockHint) {
         lockHint.textContent = locked
           ? "Saat seçimleriniz kilitlendi. Değiştirmek için 'Kilidimi Aç' butonunu kullanabilirsiniz."
-          : "Birden fazla saat seçebilirsiniz. Seçimleriniz ortak veritabanına anında kaydedilir; isterseniz kilitleyebilirsiniz.";
+          : "Birden fazla saat seçebilirsiniz. Seçimleriniz canlı olarak kaydedilir; isterseniz kilitleyebilirsiniz.";
       }
 
       grid.innerHTML = TIME_SLOTS.map((slot) => {
@@ -1065,6 +1113,8 @@
       grid.querySelectorAll(".slot-box").forEach((el) => {
         el.addEventListener("click", () => toggleSlot(el.dataset.slotId));
       });
+
+      renderPublicMatches();
     }
 
     function renderMatches() {
@@ -1177,6 +1227,7 @@
         const info = state.users[u];
         const slots = sanitizeSlots(state.availability[u]);
         const isProtectedAdmin = ADMIN_USERS.includes(u);
+        const isConfirmStep = pendingDeleteUser === u;
 
         const slotChecksHtml = TIME_SLOTS.map((s) => {
           const checked = slots.includes(s.id) ? "checked" : "";
@@ -1198,7 +1249,11 @@
             <td>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 <button class="btn btn-sm btn-success admin-save-btn" data-user="${u}" type="button">Kaydet</button>
-                ${isProtectedAdmin ? "" : `<button class="btn btn-sm btn-danger admin-delete-btn" data-user="${u}" type="button">Sil</button>`}
+                ${
+                  isProtectedAdmin
+                    ? ""
+                    : `<button class="btn btn-sm ${isConfirmStep ? "btn-confirm" : "btn-danger"} admin-delete-btn" data-user="${u}" type="button">${isConfirmStep ? "⚠️ Emin misin? Sil" : "Sil"}</button>`
+                }
               </div>
             </td>
           </tr>
@@ -1306,7 +1361,6 @@
     document.getElementById("toggleLockBtn").addEventListener("click", unlockMatches);
     document.getElementById("sendAllEmailJsBtn").addEventListener("click", sendPendingEmailsAuto);
 
-    document.getElementById("deleteTestAccountsBtn").addEventListener("click", deleteTestAccounts);
     document.getElementById("clearAllSlotsAndMatchesBtn").addEventListener("click", clearAllSlotsAndMatches);
 
     document.getElementById("settingsForm").addEventListener("submit", (e) => {
