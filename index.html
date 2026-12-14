@@ -124,6 +124,12 @@
       border-color: transparent;
     }
 
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.42);
+    }
+
     .btn-success {
       background: rgba(16, 185, 129, 0.16);
       color: #6ee7b7;
@@ -169,6 +175,13 @@
       color: var(--text);
       font-size: 0.92rem;
       font-family: inherit;
+    }
+
+    .table-input {
+      padding: 6px 8px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+      min-width: 110px;
     }
 
     textarea { min-height: 110px; resize: vertical; }
@@ -274,8 +287,23 @@
     .badge-gold { background: rgba(212, 175, 55, 0.16); color: var(--gold-light); border: 1px solid rgba(212, 175, 55, 0.38); }
 
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
     th { color: var(--gold-light); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .slot-check-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .slot-check-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.74rem;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: #13161f;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+    }
+    .slot-check-item input { width: auto; margin: 0; }
 
     .alert { padding: 12px 14px; border-radius: 10px; font-size: 0.88rem; margin-bottom: 14px; }
     .alert-info { background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); color: #bae6fd; }
@@ -364,6 +392,7 @@
         <button class="tab-btn" data-tab="mailsTab" type="button">✉️ E-Posta Bildirimleri</button>
         <button class="tab-btn" data-tab="playersTab" type="button">🛡️ Kayıtlı Oyuncular</button>
         <button class="tab-btn" data-tab="settingsTab" type="button">⚙️ Mail &amp; Sistem Ayarları</button>
+        <button id="adminTabBtn" class="tab-btn hidden" data-tab="adminTab" type="button">👑 Admin Paneli</button>
       </div>
 
       <section id="slotsTab" class="card">
@@ -456,6 +485,35 @@
           <button class="btn btn-gold" type="submit">Ayarları Kaydet</button>
         </form>
       </section>
+
+      <section id="adminTab" class="card hidden">
+        <div class="card-header">
+          <div>
+            <div class="card-title">👑 Admin Paneli — Hesap ve Hafta Yönetimi</div>
+            <div class="card-subtitle">Oyuncu hesaplarını düzenleyin veya silin, test hesaplarını temizleyin, haftalık eşleşmeleri sıfırlayın.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="deleteTestAccountsBtn" class="btn btn-danger btn-sm" type="button">🧪 Test Hesaplarını Sil</button>
+            <button id="clearAllSlotsAndMatchesBtn" class="btn btn-sm" type="button">🧹 Saatleri ve Maçları Sıfırla</button>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Kullanıcı</th>
+                <th>Şifre</th>
+                <th>Ordu</th>
+                <th>E-Posta</th>
+                <th>Pazar Saatleri</th>
+                <th>İşlemler</th>
+              </tr>
+            </thead>
+            <tbody id="adminUsersTableBody"></tbody>
+          </table>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -469,6 +527,9 @@
       messagingSenderId: "104829104829",
       appId: "1:104829104829:web:pegasus987654321"
     };
+
+    const ADMIN_USERS = ["eghontas"];
+    const TEST_USERNAMES = ["kaan_aos", "deniz_sigmar", "mert_khorne"];
 
     const TIME_SLOTS = [
       { id: "10:00-12:30", label: "10:00 – 12:30", note: "Sabah Seansı" },
@@ -509,6 +570,10 @@
     let currentUser = localStorage.getItem(SESSION_KEY) || null;
     let dbRef = null;
     let firebaseConnected = false;
+
+    function isAdmin(username = currentUser) {
+      return Boolean(username && ADMIN_USERS.includes(username));
+    }
 
     function cloneDefault() {
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -754,23 +819,105 @@
       persistState();
     }
 
+    function saveAdminUserRow(username) {
+      if (!isAdmin()) return;
+      const userObj = state.users[username];
+      if (!userObj) return;
+
+      const row = document.querySelector(`tr[data-admin-user="${CSS.escape(username)}"]`);
+      if (!row) return;
+
+      const newPassword = row.querySelector(".admin-pass-input").value.trim();
+      const newFaction = row.querySelector(".admin-faction-input").value.trim();
+      const newEmail = row.querySelector(".admin-email-input").value.trim();
+      const checkedSlots = Array.from(row.querySelectorAll(".admin-slot-checkbox:checked")).map((cb) => cb.value);
+
+      if (!newPassword || newPassword.length < 1) {
+        showNotice("Şifre boş bırakılamaz.", "warn");
+        return;
+      }
+
+      userObj.password = newPassword;
+      userObj.faction = newFaction;
+      userObj.email = newEmail;
+      state.availability[username] = checkedSlots;
+      persistState();
+      showNotice(`${username} hesabı ve saatleri güncellendi.`, "success");
+    }
+
+    function deleteAdminUser(username) {
+      if (!isAdmin()) return;
+      if (ADMIN_USERS.includes(username)) {
+        showNotice("Ana admin hesabı silinemez.", "warn");
+        return;
+      }
+      if (!state.users[username]) return;
+
+      delete state.users[username];
+      delete state.availability[username];
+      persistState();
+      showNotice(`${username} hesabı silindi.`, "success");
+    }
+
+    function deleteTestAccounts() {
+      if (!isAdmin()) return;
+      let removedCount = 0;
+      TEST_USERNAMES.forEach((u) => {
+        if (state.users[u]) {
+          delete state.users[u];
+          delete state.availability[u];
+          removedCount += 1;
+        }
+      });
+      persistState();
+      showNotice(
+        removedCount > 0 ? `${removedCount} adet test hesabı silindi.` : "Silinecek test hesabı bulunamadı.",
+        removedCount > 0 ? "success" : "info"
+      );
+    }
+
+    function clearAllSlotsAndMatches() {
+      if (!isAdmin()) return;
+      Object.keys(state.users).forEach((u) => {
+        state.availability[u] = [];
+      });
+      state.matches = [];
+      state.emailLogs = [];
+      state.lastMatchRun = null;
+      persistState();
+      showNotice("Tüm Pazar saat seçimleri ve eşleşmeler sıfırlandı.", "success");
+    }
+
     function renderAuthOrApp() {
       const authSec = document.getElementById("authSection");
       const appSec = document.getElementById("appSection");
       const sessionBox = document.getElementById("userSessionControls");
       const badge = document.getElementById("currentUserBadge");
+      const adminTabBtn = document.getElementById("adminTabBtn");
+      const adminTabSec = document.getElementById("adminTab");
 
       if (currentUser && state.users[currentUser]) {
         authSec.classList.add("hidden");
         appSec.classList.remove("hidden");
         sessionBox.classList.remove("hidden");
-        badge.textContent = `🛡️ ${currentUser}`;
+        badge.textContent = isAdmin() ? `👑 ${currentUser} (Admin)` : `🛡️ ${currentUser}`;
+
+        if (isAdmin()) {
+          adminTabBtn.classList.remove("hidden");
+        } else {
+          adminTabBtn.classList.add("hidden");
+          adminTabSec.classList.add("hidden");
+          if (adminTabBtn.classList.contains("active")) {
+            document.querySelector('.tab-btn[data-tab="slotsTab"]').click();
+          }
+        }
       } else {
         currentUser = null;
         localStorage.removeItem(SESSION_KEY);
         authSec.classList.remove("hidden");
         appSec.classList.add("hidden");
         sessionBox.classList.add("hidden");
+        adminTabBtn.classList.add("hidden");
       }
     }
 
@@ -883,6 +1030,52 @@
       }).join("");
     }
 
+    function renderAdminUsers() {
+      const tbody = document.getElementById("adminUsersTableBody");
+      if (!tbody || !isAdmin()) return;
+
+      const names = Object.keys(state.users);
+      tbody.innerHTML = names.map((u) => {
+        const info = state.users[u];
+        const slots = Array.isArray(state.availability[u]) ? state.availability[u] : [];
+        const isProtectedAdmin = ADMIN_USERS.includes(u);
+
+        const slotChecksHtml = TIME_SLOTS.map((s) => {
+          const checked = slots.includes(s.id) ? "checked" : "";
+          return `
+            <label class="slot-check-item">
+              <input class="admin-slot-checkbox" type="checkbox" value="${s.id}" ${checked} />
+              <span>${s.id}</span>
+            </label>
+          `;
+        }).join("");
+
+        return `
+          <tr data-admin-user="${u}">
+            <td><strong>${u}</strong>${isProtectedAdmin ? ` <span class="badge badge-gold">Admin</span>` : ""}</td>
+            <td><input class="table-input admin-pass-input" type="text" value="${info.password || ""}" /></td>
+            <td><input class="table-input admin-faction-input" type="text" value="${info.faction || ""}" /></td>
+            <td><input class="table-input admin-email-input" type="email" value="${info.email || ""}" /></td>
+            <td><div class="slot-check-group">${slotChecksHtml}</div></td>
+            <td>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-sm btn-success admin-save-btn" data-user="${u}" type="button">Kaydet</button>
+                ${isProtectedAdmin ? "" : `<button class="btn btn-sm btn-danger admin-delete-btn" data-user="${u}" type="button">Sil</button>`}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.querySelectorAll(".admin-save-btn").forEach((btn) => {
+        btn.addEventListener("click", () => saveAdminUserRow(btn.dataset.user));
+      });
+
+      tbody.querySelectorAll(".admin-delete-btn").forEach((btn) => {
+        btn.addEventListener("click", () => deleteAdminUser(btn.dataset.user));
+      });
+    }
+
     function renderSettingsForm() {
       document.getElementById("emailjsServiceId").value = state.settings.emailjsServiceId || "";
       document.getElementById("emailjsTemplateId").value = state.settings.emailjsTemplateId || "";
@@ -896,6 +1089,7 @@
       renderMatches();
       renderMails();
       renderPlayers();
+      renderAdminUsers();
       renderSettingsForm();
     }
 
@@ -953,10 +1147,11 @@
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (btn.dataset.tab === "adminTab" && !isAdmin()) return;
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         const targetId = btn.dataset.tab;
-        ["slotsTab", "matchesTab", "mailsTab", "playersTab", "settingsTab"].forEach((id) => {
+        ["slotsTab", "matchesTab", "mailsTab", "playersTab", "settingsTab", "adminTab"].forEach((id) => {
           document.getElementById(id).classList.toggle("hidden", id !== targetId);
         });
       });
@@ -969,6 +1164,9 @@
     document.getElementById("runMatchBtn").addEventListener("click", () => runMatchmaking("Manuel"));
     document.getElementById("runMatchBtnTab").addEventListener("click", () => runMatchmaking("Manuel"));
     document.getElementById("sendAllEmailJsBtn").addEventListener("click", sendAllEmailJs);
+
+    document.getElementById("deleteTestAccountsBtn").addEventListener("click", deleteTestAccounts);
+    document.getElementById("clearAllSlotsAndMatchesBtn").addEventListener("click", clearAllSlotsAndMatches);
 
     document.getElementById("settingsForm").addEventListener("submit", (e) => {
       e.preventDefault();
