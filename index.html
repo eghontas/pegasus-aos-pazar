@@ -219,7 +219,8 @@
       position: relative;
     }
 
-    .slot-box:hover { border-color: var(--border-gold); background: #131822; }
+    .slot-box:hover:not(.locked) { border-color: var(--border-gold); background: #131822; }
+    .slot-box.locked { cursor: default; opacity: 0.9; }
 
     .slot-box.selected {
       border-color: var(--gold);
@@ -322,7 +323,7 @@
         <div class="brand-emblem">⚔️</div>
         <div>
           <h1>Pegasus Age of Sigmar Pazar Oyun Eşleşmeleri</h1>
-          <p>Kullanıcı adı ile kayıt olun, oynamak istediğiniz saat dilimini seçin, eşleşmeleriniz hazırlandığında size bildirilsin.</p>
+          <p>Kullanıcı adı ile kayıt olun, oynamak istediğiniz saat dilimini seçin ve kilitleyin, eşleşmeleriniz hazırlandığında size bildirilsin.</p>
         </div>
       </div>
       <div class="top-actions">
@@ -394,9 +395,11 @@
         <div class="card-header">
           <div>
             <div class="card-title">Pazar Günü Oynanabilecek Saat Dilimleri</div>
-            <div class="card-subtitle">Birden fazla saat seçebilirsiniz. Seçimleriniz ortak veritabanına anında kaydedilir.</div>
+            <div id="playerLockHint" class="card-subtitle">Birden fazla saat seçebilirsiniz. Seçimleriniz ortak veritabanına anında kaydedilir.</div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <span id="myLockBadge" class="badge badge-info">🔓 Seçimler Açık</span>
+            <button id="toggleMyLockBtn" class="btn btn-gold btn-sm" type="button">🔒 Seçimlerimi Kilitle</button>
             <button id="clearMySlotsBtn" class="btn btn-sm" type="button">Seçimlerimi Temizle</button>
           </div>
         </div>
@@ -407,7 +410,7 @@
         <div class="card-header">
           <div>
             <div class="card-title">Kayıtlı Oyuncular ve Pazar Müsaitlikleri</div>
-            <div class="card-subtitle">Tüm oyuncuların seçtiği saatler ortak listede görünür.</div>
+            <div class="card-subtitle">Tüm oyuncuların seçtiği saatler ve kilit durumları ortak listede görünür.</div>
           </div>
         </div>
         <div style="overflow-x:auto;">
@@ -418,6 +421,7 @@
                 <th>Ordu</th>
                 <th>E-Posta</th>
                 <th>Seçili Pazar Saatleri</th>
+                <th>Durum</th>
               </tr>
             </thead>
             <tbody id="playersTableBody"></tbody>
@@ -542,6 +546,7 @@
         deniz_sigmar: ["10:00-13:00"],
         mert_khorne: ["17:30-20:30"]
       },
+      userLocks: {},
       matches: [],
       matchesLocked: false,
       lastMatchRun: null,
@@ -567,6 +572,10 @@
       return Boolean(username && ADMIN_USERS.includes(username));
     }
 
+    function isUserLocked(username = currentUser) {
+      return Boolean(username && state.userLocks && state.userLocks[username]);
+    }
+
     function cloneDefault() {
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
@@ -582,10 +591,13 @@
 
       const users = raw.users && typeof raw.users === "object" ? raw.users : base.users;
       const rawAvail = raw.availability && typeof raw.availability === "object" ? raw.availability : {};
+      const rawLocks = raw.userLocks && typeof raw.userLocks === "object" ? raw.userLocks : {};
       const availability = {};
+      const userLocks = {};
 
       Object.keys(users).forEach((u) => {
         availability[u] = sanitizeSlots(rawAvail[u]);
+        userLocks[u] = Boolean(rawLocks[u]);
       });
 
       const matches = (Array.isArray(raw.matches) ? raw.matches : []).filter((m) => VALID_SLOT_IDS.has(m && m.slotId));
@@ -593,6 +605,7 @@
       return {
         users,
         availability,
+        userLocks,
         matches,
         matchesLocked: Boolean(raw.matchesLocked),
         lastMatchRun: raw.lastMatchRun || null,
@@ -846,8 +859,27 @@
       showNotice("Eşleştirme kilidi açıldı.", "info");
     }
 
+    function toggleMyLock() {
+      if (!currentUser) return;
+      const nextLocked = !isUserLocked(currentUser);
+      if (nextLocked && !sanitizeSlots(state.availability[currentUser]).length) {
+        showNotice("Kilitlemeden önce en az bir saat dilimi seçin.", "warn");
+        return;
+      }
+      state.userLocks[currentUser] = nextLocked;
+      persistState();
+      showNotice(
+        nextLocked ? "Saat seçimleriniz kilitlendi." : "Saat seçimlerinizin kilidi açıldı.",
+        nextLocked ? "success" : "info"
+      );
+    }
+
     function toggleSlot(slotId) {
       if (!currentUser || !VALID_SLOT_IDS.has(slotId)) return;
+      if (isUserLocked(currentUser)) {
+        showNotice("Saatleriniz kilitli. Değiştirmek için önce 'Kilidimi Aç' butonuna basın.", "warn");
+        return;
+      }
       const list = sanitizeSlots(state.availability[currentUser]);
       const idx = list.indexOf(slotId);
       if (idx >= 0) {
@@ -897,6 +929,7 @@
 
       delete state.users[username];
       delete state.availability[username];
+      delete state.userLocks[username];
       persistState();
       showNotice(`${username} hesabı silindi.`, "success");
     }
@@ -908,6 +941,7 @@
         if (state.users[u]) {
           delete state.users[u];
           delete state.availability[u];
+          delete state.userLocks[u];
           removedCount += 1;
         }
       });
@@ -922,13 +956,14 @@
       if (!isAdmin()) return;
       Object.keys(state.users).forEach((u) => {
         state.availability[u] = [];
+        state.userLocks[u] = false;
       });
       state.matches = [];
       state.emailLogs = [];
       state.matchesLocked = false;
       state.lastMatchRun = null;
       persistState();
-      showNotice("Tüm Pazar saat seçimleri, eşleşmeler ve kilit sıfırlandı.", "success");
+      showNotice("Tüm Pazar saat seçimleri, kilitler, eşleşmeler ve kilit sıfırlandı.", "success");
     }
 
     function renderAuthOrApp() {
@@ -981,6 +1016,29 @@
     function renderSlots() {
       const grid = document.getElementById("slotsGrid");
       const mySlots = currentUser ? sanitizeSlots(state.availability[currentUser]) : [];
+      const locked = isUserLocked(currentUser);
+
+      const lockBadge = document.getElementById("myLockBadge");
+      const toggleLockBtn = document.getElementById("toggleMyLockBtn");
+      const clearBtn = document.getElementById("clearMySlotsBtn");
+      const lockHint = document.getElementById("playerLockHint");
+
+      if (lockBadge) {
+        lockBadge.className = locked ? "badge badge-success" : "badge badge-info";
+        lockBadge.textContent = locked ? "🔒 Seçimler Kilitli" : "🔓 Seçimler Açık";
+      }
+      if (toggleLockBtn) {
+        toggleLockBtn.textContent = locked ? "🔓 Kilidimi Aç" : "🔒 Seçimlerimi Kilitle";
+        toggleLockBtn.className = locked ? "btn btn-sm" : "btn btn-gold btn-sm";
+      }
+      if (clearBtn) {
+        clearBtn.disabled = locked;
+      }
+      if (lockHint) {
+        lockHint.textContent = locked
+          ? "Saat seçimleriniz kilitlendi. Değiştirmek için 'Kilidimi Aç' butonunu kullanabilirsiniz."
+          : "Birden fazla saat seçebilirsiniz. Seçimleriniz ortak veritabanına anında kaydedilir; isterseniz kilitleyebilirsiniz.";
+      }
 
       grid.innerHTML = TIME_SLOTS.map((slot) => {
         const selected = mySlots.includes(slot.id);
@@ -989,11 +1047,14 @@
         );
 
         const chipsHtml = players.length
-          ? players.map((p) => `<span class="chip ${p === currentUser ? "me" : ""}">${p}</span>`).join("")
+          ? players.map((p) => {
+              const pLock = isUserLocked(p) ? " 🔒" : "";
+              return `<span class="chip ${p === currentUser ? "me" : ""}">${p}${pLock}</span>`;
+            }).join("")
           : `<span class="muted">Henüz oyuncu seçmedi</span>`;
 
         return `
-          <div class="slot-box ${selected ? "selected" : ""}" data-slot-id="${slot.id}">
+          <div class="slot-box ${selected ? "selected" : ""} ${locked ? "locked" : ""}" data-slot-id="${slot.id}">
             <div class="slot-time">${selected ? "✅ " : ""}${slot.label}</div>
             <div class="slot-meta">${slot.note} • ${players.length} oyuncu</div>
             <div class="slot-players">${chipsHtml}</div>
@@ -1087,9 +1148,13 @@
       tbody.innerHTML = names.map((u) => {
         const info = state.users[u];
         const slots = sanitizeSlots(state.availability[u]);
+        const locked = isUserLocked(u);
         const slotBadges = slots.length
           ? slots.map((s) => `<span class="chip me">${s}</span>`).join(" ")
           : `<span class="muted">Seçim yok</span>`;
+        const statusBadge = locked
+          ? `<span class="badge badge-success">🔒 Kilitli</span>`
+          : `<span class="badge badge-info">🔓 Açık</span>`;
 
         return `
           <tr>
@@ -1097,6 +1162,7 @@
             <td>${info.faction || "-"}</td>
             <td>${info.email || "-"}</td>
             <td>${slotBadges}</td>
+            <td>${statusBadge}</td>
           </tr>
         `;
       }).join("");
@@ -1198,6 +1264,7 @@
 
       state.users[username] = { username, faction, email, password };
       state.availability[username] = [];
+      state.userLocks[username] = false;
       currentUser = username;
       localStorage.setItem(SESSION_KEY, currentUser);
       persistState();
@@ -1210,8 +1277,14 @@
       renderAll();
     });
 
+    document.getElementById("toggleMyLockBtn").addEventListener("click", toggleMyLock);
+
     document.getElementById("clearMySlotsBtn").addEventListener("click", () => {
       if (!currentUser) return;
+      if (isUserLocked(currentUser)) {
+        showNotice("Saatleriniz kilitli. Önce kilidi açın.", "warn");
+        return;
+      }
       state.availability[currentUser] = [];
       persistState();
       showNotice("Saat seçimleriniz temizlendi.", "info");
