@@ -334,7 +334,7 @@
         <div class="brand-emblem">⚔️</div>
         <div>
           <h1>Pegasus Age of Sigmar Pazar Oyun Eşleşmeleri</h1>
-          <p>Cumartesi 18:00'e kadar saat seçin ve kilitleyin; önce kilitliler, ardından kilitlememişler otomatik eşleştirilir.</p>
+          <p>Cumartesi 18.00'a kadar oynamak istediğiniz seansları seçin ve kilitleyin.</p>
         </div>
       </div>
       <div class="top-actions">
@@ -406,7 +406,7 @@
         <div class="card-header">
           <div>
             <div class="card-title">Pazar Günü Oynanabilecek Saat Dilimleri</div>
-            <div id="playerLockHint" class="card-subtitle">Cumartesi 18:00'e kadar saat seçebilir ve kilitleyebilirsiniz.</div>
+            <div id="playerLockHint" class="card-subtitle">Cumartesi 18.00'a kadar oynamak istediğiniz seansları seçin ve kilitleyin.</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <span id="myLockBadge" class="badge badge-info">🔓 Seçimler Açık</span>
@@ -420,7 +420,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
             <div>
               <h3 style="color:var(--gold-light);font-size:1rem;">⚔️ Kesinleşen Pazar Eşleşmeleri</h3>
-              <div id="publicMatchStatus" class="muted">Cumartesi 18:00'de eşleşmeler otomatik netleşir.</div>
+              <div id="publicMatchStatus" class="muted">Eşleşmeler kesinleştiğinde burada görünür.</div>
             </div>
           </div>
           <div id="publicMatchesContainer" class="match-grid"></div>
@@ -498,11 +498,11 @@
         <div class="card-header">
           <div>
             <div class="card-title">👑 Admin Paneli — Eşleştirme ve Hesap Yönetimi</div>
-            <div class="card-subtitle" id="matchRunInfo">Cumartesi 18:00'de otomatik çalışır; isterseniz manuel de tetikleyebilirsiniz.</div>
+            <div class="card-subtitle" id="matchRunInfo">Cumartesi 18.00'a kadar oynamak istediğiniz seansları seçin ve kilitleyin.</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <span id="lockStatusBadge" class="badge badge-info">🔓 Kilit Açık</span>
-            <button id="sendMatchesBtn" class="btn btn-gold btn-sm" type="button">⚔️ Şimdi Eşleştir ve Gönder</button>
+            <button id="sendMatchesBtn" class="btn btn-gold btn-sm" type="button">⚔️ Eşleştirmeleri Netleştir</button>
             <button id="toggleLockBtn" class="btn btn-sm hidden" type="button">🔓 Kilidi Aç</button>
             <button id="clearAllSlotsAndMatchesBtn" class="btn btn-sm" type="button">🧹 Saatleri ve Maçları Sıfırla</button>
           </div>
@@ -544,7 +544,7 @@
     };
 
     const ADMIN_USERS = ["eghontas"];
-    const CUTOFF_DAY_TR = 6; // Cumartesi (0=Pazar, 6=Cumartesi)
+    const CUTOFF_DAY_TR = 6;
     const CUTOFF_HOUR_TR = 18;
     const CUTOFF_MINUTE_TR = 0;
 
@@ -624,10 +624,6 @@
 
     function isUserLocked(username = currentUser) {
       return Boolean(username && state.userLocks && state.userLocks[username]);
-    }
-
-    function canPlayerEditSlots() {
-      return !isSaturdayCutoffPassed() && !isUserLocked(currentUser);
     }
 
     function cloneDefault() {
@@ -807,7 +803,7 @@
 
       isSendingBatch = false;
       if (failCount === 0 && sentCount > 0) {
-        showNotice(`Eşleşmeler netleşti ve ${sentCount} bildirim otomatik gönderildi.`, "success");
+        showNotice(`Eşleşmeler netleşti ve ${sentCount} bildirim gönderildi.`, "success");
       } else if (sentCount > 0) {
         showNotice(`${sentCount} bildirim gönderildi, ${failCount} kayıtta hata oluştu.`, "warn");
       }
@@ -827,14 +823,13 @@
         }
       });
 
-      // Önce kilitli oyuncular, ardından kilitlememiş oyuncular
       return [...lockedUsers, ...unlockedUsers];
     }
 
     async function runMatching({ manual = false } = {}) {
       if (isMatchingNow) return;
       if (manual && !isAdmin()) {
-        showNotice("Manuel eşleştirme yalnızca admin hesabına aittir.", "warn");
+        showNotice("Bu işlem yalnızca admin hesabına aittir.", "warn");
         return;
       }
       if (state.matchesLocked) {
@@ -926,18 +921,18 @@
     function toggleMyLock() {
       if (!currentUser) return;
       if (isSaturdayCutoffPassed()) {
-        showNotice("Cumartesi 18:00 geçtiği için saat/kilit seçimleri kapandı.", "warn");
+        showNotice("Cumartesi 18.00 geçtiği için seçimler kapandı.", "warn");
         return;
       }
       const nextLocked = !isUserLocked(currentUser);
       if (nextLocked && !sanitizeSlots(state.availability[currentUser]).length) {
-        showNotice("Kilitlemeden önce en az bir saat dilimi seçin.", "warn");
+        showNotice("Kilitlemeden önce en az bir seans seçin.", "warn");
         return;
       }
       state.userLocks[currentUser] = nextLocked;
       persistState();
       showNotice(
-        nextLocked ? "Saat seçimleriniz kilitlendi." : "Saat seçimlerinizin kilidi açıldı.",
+        nextLocked ? "Seans seçimleriniz kilitlendi." : "Seans seçimlerinizin kilidi açıldı.",
         nextLocked ? "success" : "info"
       );
     }
@@ -945,11 +940,11 @@
     function toggleSlot(slotId) {
       if (!currentUser || !VALID_SLOT_IDS.has(slotId)) return;
       if (isSaturdayCutoffPassed()) {
-        showNotice("Cumartesi 18:00 geçtiği için saat seçimleri kapandı.", "warn");
+        showNotice("Cumartesi 18.00 geçtiği için seans seçimleri kapandı.", "warn");
         return;
       }
       if (isUserLocked(currentUser)) {
-        showNotice("Saatleriniz kilitli. Değiştirmek için önce 'Kilidimi Aç' butonuna basın.", "warn");
+        showNotice("Seçimleriniz kilitli. Değiştirmek için önce kilidi açın.", "warn");
         return;
       }
       const list = sanitizeSlots(state.availability[currentUser]);
@@ -1033,7 +1028,7 @@
       state.matchesLocked = false;
       state.lastMatchRun = null;
       persistState();
-      showNotice("Tüm Pazar saat seçimleri, kilitler, eşleşmeler ve kilit sıfırlandı.", "success");
+      showNotice("Tüm Pazar saat seçimleri, kilitler ve eşleşmeler sıfırlandı.", "success");
     }
 
     function renderAuthOrApp() {
@@ -1089,7 +1084,7 @@
       if (!statusEl || !container) return;
 
       if (!state.matchesLocked || !state.matches.length) {
-        statusEl.textContent = "Cumartesi 18:00'de eşleşmeler otomatik netleşir (önce kilitliler, sonra kilitlememişler).";
+        statusEl.textContent = "Eşleşmeler kesinleştiğinde burada görünür.";
         container.innerHTML = `<div class="muted">Henüz kesinleşmiş Pazar maçı bulunmuyor.</div>`;
         return;
       }
@@ -1127,7 +1122,7 @@
       if (lockBadge) {
         if (cutoffPassed) {
           lockBadge.className = "badge badge-warn";
-          lockBadge.textContent = "⏰ Cumartesi 18:00 Kapandı";
+          lockBadge.textContent = "⏰ Cumartesi 18.00 Kapandı";
         } else {
           lockBadge.className = locked ? "badge badge-success" : "badge badge-info";
           lockBadge.textContent = locked ? "🔒 Seçimler Kilitli" : "🔓 Seçimler Açık";
@@ -1142,13 +1137,9 @@
         clearBtn.disabled = inputDisabled;
       }
       if (lockHint) {
-        if (cutoffPassed) {
-          lockHint.textContent = "Cumartesi 18:00 itibarıyla saat ve kilit değişiklikleri kapandı; eşleşmeler netleştirildi.";
-        } else if (locked) {
-          lockHint.textContent = "Saat seçimleriniz kilitlendi (öncelikli havuzda). Değiştirmek için 'Kilidimi Aç' butonunu kullanabilirsiniz.";
-        } else {
-          lockHint.textContent = "Cumartesi 18:00'e kadar seçebilir/kilitleyebilirsiniz. Önce kilitliler, sonra kilitlememişler eşleşir.";
-        }
+        lockHint.textContent = cutoffPassed
+          ? "Cumartesi 18.00 itibarıyla seçimler kapandı."
+          : "Cumartesi 18.00'a kadar oynamak istediğiniz seansları seçin ve kilitleyin.";
       }
 
       grid.innerHTML = TIME_SLOTS.map((slot) => {
@@ -1196,11 +1187,11 @@
       if (unlockBtn) unlockBtn.classList.toggle("hidden", !state.matchesLocked);
 
       info.textContent = state.lastMatchRun
-        ? `Son eşleştirme: ${state.lastMatchRun} — Önce kilitliler, sonra kilitlememişler eşleştirildi.`
-        : "Cumartesi 18:00'de otomatik eşleştirir; isterseniz 'Şimdi Eşleştir ve Gönder' ile hemen çalıştırabilirsiniz.";
+        ? `Son eşleştirme: ${state.lastMatchRun}`
+        : "Cumartesi 18.00'a kadar oynamak istediğiniz seansları seçin ve kilitleyin.";
 
       if (!state.matches.length) {
-        container.innerHTML = `<div class="muted">Henüz oluşturulmuş eşleşme bulunmuyor. Aynı saat diliminde en az 2 oyuncu olduğunda eşleşmeler oluşturulur.</div>`;
+        container.innerHTML = `<div class="muted">Henüz oluşturulmuş eşleşme bulunmuyor.</div>`;
         return;
       }
 
@@ -1266,8 +1257,8 @@
           ? slots.map((s) => `<span class="chip me">${s}</span>`).join(" ")
           : `<span class="muted">Seçim yok</span>`;
         const statusBadge = locked
-          ? `<span class="badge badge-success">🔒 Kilitli (1. Öncelik)</span>`
-          : `<span class="badge badge-info">🔓 Açık (2. Öncelik)</span>`;
+          ? `<span class="badge badge-success">🔒 Kilitli</span>`
+          : `<span class="badge badge-info">🔓 Açık</span>`;
 
         return `
           <tr>
@@ -1401,16 +1392,16 @@
     document.getElementById("clearMySlotsBtn").addEventListener("click", () => {
       if (!currentUser) return;
       if (isSaturdayCutoffPassed()) {
-        showNotice("Cumartesi 18:00 geçtiği için saat seçimleri kapandı.", "warn");
+        showNotice("Cumartesi 18.00 geçtiği için seans seçimleri kapandı.", "warn");
         return;
       }
       if (isUserLocked(currentUser)) {
-        showNotice("Saatleriniz kilitli. Önce kilidi açın.", "warn");
+        showNotice("Seçimleriniz kilitli. Önce kilidi açın.", "warn");
         return;
       }
       state.availability[currentUser] = [];
       persistState();
-      showNotice("Saat seçimleriniz temizlendi.", "info");
+      showNotice("Seans seçimleriniz temizlendi.", "info");
     });
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
