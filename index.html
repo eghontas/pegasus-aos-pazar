@@ -206,7 +206,7 @@
       color: var(--gold-light);
     }
 
-    .slots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+    .slots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
 
     .slot-box {
       border: 1px solid var(--border);
@@ -520,11 +520,11 @@
     const TEST_USERNAMES = ["kaan_aos", "deniz_sigmar", "mert_khorne"];
 
     const TIME_SLOTS = [
-      { id: "10:00-12:30", label: "10:00 – 12:30", note: "Sabah Seansı" },
-      { id: "12:30-15:00", label: "12:30 – 15:00", note: "Öğle Seansı" },
-      { id: "15:00-17:30", label: "15:00 – 17:30", note: "İkindi Seansı" },
-      { id: "17:30-20:00", label: "17:30 – 20:00", note: "Akşam Seansı" }
+      { id: "10:00-13:00", label: "10:00 – 13:00", note: "1. Seans" },
+      { id: "14:00-17:00", label: "14:00 – 17:00", note: "2. Seans" },
+      { id: "17:30-20:30", label: "17:30 – 20:30", note: "3. Seans" }
     ];
+    const VALID_SLOT_IDS = new Set(TIME_SLOTS.map((s) => s.id));
 
     const DEFAULT_STATE = {
       users: {
@@ -534,10 +534,10 @@
         mert_khorne: { username: "mert_khorne", password: "123", faction: "Sylvaneth", email: "mert.khorne@ornek.com" }
       },
       availability: {
-        eghontas: ["12:30-15:00", "15:00-17:30"],
-        kaan_aos: ["12:30-15:00"],
-        deniz_sigmar: ["15:00-17:30"],
-        mert_khorne: ["10:00-12:30"]
+        eghontas: ["14:00-17:00"],
+        kaan_aos: ["14:00-17:00"],
+        deniz_sigmar: ["10:00-13:00"],
+        mert_khorne: ["17:30-20:30"]
       },
       matches: [],
       lastMatchRun: null,
@@ -566,13 +566,29 @@
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
 
+    function sanitizeSlots(list) {
+      if (!Array.isArray(list)) return [];
+      return Array.from(new Set(list.filter((s) => VALID_SLOT_IDS.has(s))));
+    }
+
     function normalizeState(raw) {
       const base = cloneDefault();
       if (!raw || typeof raw !== "object") return base;
+
+      const users = raw.users && typeof raw.users === "object" ? raw.users : base.users;
+      const rawAvail = raw.availability && typeof raw.availability === "object" ? raw.availability : {};
+      const availability = {};
+
+      Object.keys(users).forEach((u) => {
+        availability[u] = sanitizeSlots(rawAvail[u]);
+      });
+
+      const matches = (Array.isArray(raw.matches) ? raw.matches : []).filter((m) => VALID_SLOT_IDS.has(m && m.slotId));
+
       return {
-        users: raw.users && typeof raw.users === "object" ? raw.users : base.users,
-        availability: raw.availability && typeof raw.availability === "object" ? raw.availability : base.availability,
-        matches: Array.isArray(raw.matches) ? raw.matches : [],
+        users,
+        availability,
+        matches,
         lastMatchRun: raw.lastMatchRun || null,
         emailLogs: Array.isArray(raw.emailLogs) ? raw.emailLogs : [],
         settings: { ...base.settings, ...(raw.settings && typeof raw.settings === "object" ? raw.settings : {}) }
@@ -619,9 +635,14 @@
           updateSyncBadge();
           const val = snap.val();
           if (val && typeof val === "object") {
-            state = normalizeState(val);
+            const normalized = normalizeState(val);
+            const changed = JSON.stringify(val.availability || {}) !== JSON.stringify(normalized.availability);
+            state = normalized;
             saveLocalState();
             renderAll();
+            if (changed) {
+              dbRef.set(state).catch(() => {});
+            }
           } else {
             dbRef.set(state).catch(() => {});
           }
@@ -714,7 +735,7 @@
       TIME_SLOTS.forEach((s) => { availableBySlot[s.id] = []; });
 
       Object.keys(state.users).forEach((username) => {
-        const slots = Array.isArray(state.availability[username]) ? state.availability[username] : [];
+        const slots = sanitizeSlots(state.availability[username]);
         slots.forEach((slotId) => {
           if (availableBySlot[slotId] && !availableBySlot[slotId].includes(username)) {
             availableBySlot[slotId].push(username);
@@ -788,8 +809,8 @@
     }
 
     function toggleSlot(slotId) {
-      if (!currentUser) return;
-      const list = Array.isArray(state.availability[currentUser]) ? [...state.availability[currentUser]] : [];
+      if (!currentUser || !VALID_SLOT_IDS.has(slotId)) return;
+      const list = sanitizeSlots(state.availability[currentUser]);
       const idx = list.indexOf(slotId);
       if (idx >= 0) {
         list.splice(idx, 1);
@@ -811,7 +832,9 @@
       const newPassword = row.querySelector(".admin-pass-input").value.trim();
       const newFaction = row.querySelector(".admin-faction-input").value.trim();
       const newEmail = row.querySelector(".admin-email-input").value.trim();
-      const checkedSlots = Array.from(row.querySelectorAll(".admin-slot-checkbox:checked")).map((cb) => cb.value);
+      const checkedSlots = sanitizeSlots(
+        Array.from(row.querySelectorAll(".admin-slot-checkbox:checked")).map((cb) => cb.value)
+      );
 
       if (!newPassword || newPassword.length < 1) {
         showNotice("Şifre boş bırakılamaz.", "warn");
@@ -918,12 +941,12 @@
 
     function renderSlots() {
       const grid = document.getElementById("slotsGrid");
-      const mySlots = currentUser && Array.isArray(state.availability[currentUser]) ? state.availability[currentUser] : [];
+      const mySlots = currentUser ? sanitizeSlots(state.availability[currentUser]) : [];
 
       grid.innerHTML = TIME_SLOTS.map((slot) => {
         const selected = mySlots.includes(slot.id);
         const players = Object.keys(state.users).filter((u) =>
-          Array.isArray(state.availability[u]) && state.availability[u].includes(slot.id)
+          sanitizeSlots(state.availability[u]).includes(slot.id)
         );
 
         const chipsHtml = players.length
@@ -1011,7 +1034,7 @@
       const names = Object.keys(state.users);
       tbody.innerHTML = names.map((u) => {
         const info = state.users[u];
-        const slots = Array.isArray(state.availability[u]) ? state.availability[u] : [];
+        const slots = sanitizeSlots(state.availability[u]);
         const slotBadges = slots.length
           ? slots.map((s) => `<span class="chip me">${s}</span>`).join(" ")
           : `<span class="muted">Seçim yok</span>`;
@@ -1034,7 +1057,7 @@
       const names = Object.keys(state.users);
       tbody.innerHTML = names.map((u) => {
         const info = state.users[u];
-        const slots = Array.isArray(state.availability[u]) ? state.availability[u] : [];
+        const slots = sanitizeSlots(state.availability[u]);
         const isProtectedAdmin = ADMIN_USERS.includes(u);
 
         const slotChecksHtml = TIME_SLOTS.map((s) => {
