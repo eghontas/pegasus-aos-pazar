@@ -321,14 +321,13 @@
         <div class="brand-emblem">⚔️</div>
         <div>
           <h1>Pegasus Age of Sigmar Pazar Oyun Eşleşmeleri</h1>
-          <p>Kullanıcı adı ile kayıt olun, oynamak istediğiniz saat dilimini seçin, program sizi rakibinizle eşleştirsin.</p>
+          <p>Kullanıcı adı ile kayıt olun, oynamak istediğiniz saat dilimini seçin, eşleşmeleriniz hazırlandığında size bildirilsin.</p>
         </div>
       </div>
       <div class="top-actions">
         <span id="syncBadge" class="sync-badge">● Firebase Ortak Veritabanı Aktif</span>
         <div id="userSessionControls" class="hidden" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <span id="currentUserBadge" class="badge badge-gold"></span>
-          <button id="runMatchBtn" class="btn btn-gold btn-sm" type="button">🕒 Cumartesi 12:00 Eşleştirmeyi Çalıştır</button>
           <button id="logoutBtn" class="btn btn-sm" type="button">Çıkış Yap</button>
         </div>
       </div>
@@ -379,19 +378,14 @@
           <button class="btn btn-crimson" type="submit" style="width:100%;">Kayıt Ol ve Giriş Yap</button>
         </form>
       </div>
-
-      <div style="margin-top:16px;padding:12px 14px;border-radius:10px;background:#0e1118;border:1px dashed var(--border);">
-        <div class="muted"><strong>Hızlı Test Hesapları:</strong> <code>eghontas</code> / <code>123</code>, <code>kaan_aos</code> / <code>123</code>, <code>deniz_sigmar</code> / <code>123</code>, <code>mert_khorne</code> / <code>123</code></div>
-      </div>
     </section>
 
     <main id="appSection" class="hidden">
       <div class="tabs">
         <button class="tab-btn active" data-tab="slotsTab" type="button">📅 Pazar Saat Dilimleri</button>
-        <button class="tab-btn" data-tab="matchesTab" type="button">⚔️ Cumartesi Eşleşmeleri</button>
-        <button class="tab-btn" data-tab="mailsTab" type="button">✉️ E-Posta Bildirimleri</button>
         <button class="tab-btn" data-tab="playersTab" type="button">🛡️ Kayıtlı Oyuncular</button>
-        <button class="tab-btn" data-tab="settingsTab" type="button">⚙️ Mail &amp; Sistem Ayarları</button>
+        <button id="mailsTabBtn" class="tab-btn hidden" data-tab="mailsTab" type="button">✉️ E-Posta Bildirimleri</button>
+        <button id="settingsTabBtn" class="tab-btn hidden" data-tab="settingsTab" type="button">⚙️ Mail &amp; Sistem Ayarları</button>
         <button id="adminTabBtn" class="tab-btn hidden" data-tab="adminTab" type="button">👑 Admin Paneli</button>
       </div>
 
@@ -403,34 +397,9 @@
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button id="clearMySlotsBtn" class="btn btn-sm" type="button">Seçimlerimi Temizle</button>
-            <button id="goMatchesBtn" class="btn btn-gold btn-sm" type="button">Eşleşmeleri Gör →</button>
           </div>
         </div>
         <div id="slotsGrid" class="slots-grid"></div>
-      </section>
-
-      <section id="matchesTab" class="card hidden">
-        <div class="card-header">
-          <div>
-            <div class="card-title">Oluşan Pazar Eşleşmeleri</div>
-            <div class="card-subtitle" id="matchRunInfo">Henüz eşleştirme çalıştırılmadı.</div>
-          </div>
-          <button id="runMatchBtnTab" class="btn btn-gold btn-sm" type="button">🕒 Eşleştirmeyi Şimdi Çalıştır</button>
-        </div>
-        <div id="matchesContainer" class="match-grid"></div>
-      </section>
-
-      <section id="mailsTab" class="card hidden">
-        <div class="card-header">
-          <div>
-            <div class="card-title">Eşleşen Oyunculara Gönderilecek E-Postalar</div>
-            <div class="card-subtitle">EmailJS ayarları girildiğinde e-postalar doğrudan gönderilir; ayar girilmezse mail taslağı açılır.</div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button id="sendAllEmailJsBtn" class="btn btn-success btn-sm" type="button">🚀 Tümünü EmailJS ile Gönder</button>
-          </div>
-        </div>
-        <div id="mailsContainer"></div>
       </section>
 
       <section id="playersTab" class="card hidden">
@@ -455,10 +424,23 @@
         </div>
       </section>
 
+      <section id="mailsTab" class="card hidden">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Eşleşen Oyunculara Gönderilecek E-Postalar</div>
+            <div class="card-subtitle">EmailJS ayarları girildiğinde e-postalar doğrudan gönderilir; ayar girilmezse mail taslağı açılır.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="sendAllEmailJsBtn" class="btn btn-success btn-sm" type="button">🚀 Tümünü EmailJS ile Gönder</button>
+          </div>
+        </div>
+        <div id="mailsContainer"></div>
+      </section>
+
       <section id="settingsTab" class="card hidden">
         <div class="card-header">
           <div>
-            <div class="card-title">EmailJS &amp; Eşleştirme Zamanlama Ayarları</div>
+            <div class="card-title">EmailJS &amp; Mekan Ayarları</div>
             <div class="card-subtitle">Gerçek e-posta gönderimi için EmailJS kimlik bilgilerinizi girin ve kaydedin.</div>
           </div>
         </div>
@@ -489,13 +471,19 @@
       <section id="adminTab" class="card hidden">
         <div class="card-header">
           <div>
-            <div class="card-title">👑 Admin Paneli — Hesap ve Hafta Yönetimi</div>
-            <div class="card-subtitle">Oyuncu hesaplarını düzenleyin veya silin, test hesaplarını temizleyin, haftalık eşleşmeleri sıfırlayın.</div>
+            <div class="card-title">👑 Admin Paneli — Eşleştirme ve Hesap Yönetimi</div>
+            <div class="card-subtitle" id="matchRunInfo">Eşleştirmeleri oluşturup gönderebilir, oyuncuları düzenleyebilir veya silebilirsiniz.</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="sendMatchesBtn" class="btn btn-gold btn-sm" type="button">⚔️ Eşleştirmeleri Gönder</button>
             <button id="deleteTestAccountsBtn" class="btn btn-danger btn-sm" type="button">🧪 Test Hesaplarını Sil</button>
             <button id="clearAllSlotsAndMatchesBtn" class="btn btn-sm" type="button">🧹 Saatleri ve Maçları Sıfırla</button>
           </div>
+        </div>
+
+        <div style="margin-bottom:22px;">
+          <h3 style="margin-bottom:10px;color:var(--gold-light);font-size:0.98rem;">Oluşan Eşleşmeler</h3>
+          <div id="matchesContainer" class="match-grid"></div>
         </div>
 
         <div style="overflow-x:auto;">
@@ -553,7 +541,6 @@
       },
       matches: [],
       lastMatchRun: null,
-      lastAutoCheckWeek: null,
       emailLogs: [],
       settings: {
         emailjsServiceId: "service_gnmmzph",
@@ -587,7 +574,6 @@
         availability: raw.availability && typeof raw.availability === "object" ? raw.availability : base.availability,
         matches: Array.isArray(raw.matches) ? raw.matches : [],
         lastMatchRun: raw.lastMatchRun || null,
-        lastAutoCheckWeek: raw.lastAutoCheckWeek || null,
         emailLogs: Array.isArray(raw.emailLogs) ? raw.emailLogs : [],
         settings: { ...base.settings, ...(raw.settings && typeof raw.settings === "object" ? raw.settings : {}) }
       };
@@ -668,15 +654,62 @@
       }
     }
 
-    function getSaturdayKey(date = new Date()) {
-      const d = new Date(date);
-      const day = d.getDay();
-      const diff = (6 - day + 7) % 7;
-      d.setDate(d.getDate() + diff);
-      return d.toISOString().slice(0, 10);
+    async function sendSingleEmailJs(logId) {
+      if (!isAdmin()) return;
+      const log = state.emailLogs.find((x) => x.id === logId);
+      if (!log) return;
+
+      const { emailjsServiceId, emailjsTemplateId, emailjsPublicKey } = state.settings;
+      if (!log.toEmail) {
+        showNotice(`${log.toUsername} kullanıcısının e-posta adresi kayıtlı değil.`, "warn");
+        return;
+      }
+
+      if (!emailjsServiceId || !emailjsTemplateId || !emailjsPublicKey || !window.emailjs) {
+        const mailtoUrl = `mailto:${encodeURIComponent(log.toEmail)}?subject=${encodeURIComponent(log.subject)}&body=${encodeURIComponent(log.message)}`;
+        window.open(mailtoUrl, "_blank");
+        log.status = "Mail İstemcisi Açıldı";
+        persistState();
+        return;
+      }
+
+      try {
+        emailjs.init({ publicKey: emailjsPublicKey });
+        await emailjs.send(emailjsServiceId, emailjsTemplateId, {
+          to_email: log.toEmail,
+          to_name: log.toUsername,
+          opponent_name: log.opponent,
+          slot_label: log.slotLabel,
+          subject: log.subject,
+          message: log.message
+        });
+        log.status = "EmailJS ile Gönderildi";
+        persistState();
+        showNotice(`${log.toEmail} adresine e-posta gönderildi.`, "success");
+      } catch (err) {
+        log.status = "Gönderim Hatası";
+        persistState();
+        showNotice(`EmailJS gönderim hatası: ${err && err.text ? err.text : "Ayarları kontrol edin"}`, "warn");
+      }
     }
 
-    function runMatchmaking(triggerSource = "Manuel") {
+    async function sendAllEmailJs() {
+      if (!isAdmin()) return;
+      if (!state.emailLogs.length) {
+        showNotice("Gönderilecek eşleşme bildirimi bulunmuyor.", "warn");
+        return;
+      }
+      for (const item of state.emailLogs) {
+        await sendSingleEmailJs(item.id);
+      }
+    }
+
+    async function sendMatches() {
+      if (!isAdmin()) {
+        showNotice("Eşleştirme gönderme yetkisi yalnızca admin hesabına aittir.", "warn");
+        return;
+      }
+
       const availableBySlot = {};
       TIME_SLOTS.forEach((s) => { availableBySlot[s.id] = []; });
 
@@ -742,68 +775,16 @@
 
       state.matches = newMatches;
       state.emailLogs = emailLogs;
-      state.lastMatchRun = `${new Date().toLocaleString("tr-TR")} (${triggerSource})`;
+      state.lastMatchRun = `${new Date().toLocaleString("tr-TR")}`;
       persistState();
-      showNotice(`${newMatches.length} adet Pazar maçı eşleştirildi (${triggerSource}).`, "success");
-    }
 
-    function checkAutoSaturdayMatch() {
-      const now = new Date();
-      if (now.getDay() === 6 && now.getHours() >= 12) {
-        const satKey = getSaturdayKey(now);
-        if (state.lastAutoCheckWeek !== satKey) {
-          state.lastAutoCheckWeek = satKey;
-          runMatchmaking("Cumartesi 12:00 Otomatik");
-        }
-      }
-    }
-
-    async function sendSingleEmailJs(logId) {
-      const log = state.emailLogs.find((x) => x.id === logId);
-      if (!log) return;
-
-      const { emailjsServiceId, emailjsTemplateId, emailjsPublicKey } = state.settings;
-      if (!log.toEmail) {
-        showNotice(`${log.toUsername} kullanıcısının e-posta adresi kayıtlı değil.`, "warn");
+      if (!newMatches.length) {
+        showNotice("Eşleşecek uygun oyuncu çifti bulunamadı.", "warn");
         return;
       }
 
-      if (!emailjsServiceId || !emailjsTemplateId || !emailjsPublicKey || !window.emailjs) {
-        const mailtoUrl = `mailto:${encodeURIComponent(log.toEmail)}?subject=${encodeURIComponent(log.subject)}&body=${encodeURIComponent(log.message)}`;
-        window.open(mailtoUrl, "_blank");
-        log.status = "Mail İstemcisi Açıldı";
-        persistState();
-        return;
-      }
-
-      try {
-        emailjs.init({ publicKey: emailjsPublicKey });
-        await emailjs.send(emailjsServiceId, emailjsTemplateId, {
-          to_email: log.toEmail,
-          to_name: log.toUsername,
-          opponent_name: log.opponent,
-          slot_label: log.slotLabel,
-          subject: log.subject,
-          message: log.message
-        });
-        log.status = "EmailJS ile Gönderildi";
-        persistState();
-        showNotice(`${log.toEmail} adresine e-posta gönderildi.`, "success");
-      } catch (err) {
-        log.status = "Gönderim Hatası";
-        persistState();
-        showNotice(`EmailJS gönderim hatası: ${err && err.text ? err.text : "Ayarları kontrol edin"}`, "warn");
-      }
-    }
-
-    async function sendAllEmailJs() {
-      if (!state.emailLogs.length) {
-        showNotice("Gönderilecek eşleşme bildirimi bulunmuyor.", "warn");
-        return;
-      }
-      for (const item of state.emailLogs) {
-        await sendSingleEmailJs(item.id);
-      }
+      showNotice(`${newMatches.length} adet eşleşme oluşturuldu, bildirimler gönderiliyor...`, "info");
+      await sendAllEmailJs();
     }
 
     function toggleSlot(slotId) {
@@ -895,6 +876,10 @@
       const badge = document.getElementById("currentUserBadge");
       const adminTabBtn = document.getElementById("adminTabBtn");
       const adminTabSec = document.getElementById("adminTab");
+      const mailsTabBtn = document.getElementById("mailsTabBtn");
+      const mailsTabSec = document.getElementById("mailsTab");
+      const settingsTabBtn = document.getElementById("settingsTabBtn");
+      const settingsTabSec = document.getElementById("settingsTab");
 
       if (currentUser && state.users[currentUser]) {
         authSec.classList.add("hidden");
@@ -904,10 +889,18 @@
 
         if (isAdmin()) {
           adminTabBtn.classList.remove("hidden");
+          mailsTabBtn.classList.remove("hidden");
+          settingsTabBtn.classList.remove("hidden");
         } else {
           adminTabBtn.classList.add("hidden");
           adminTabSec.classList.add("hidden");
-          if (adminTabBtn.classList.contains("active")) {
+          mailsTabBtn.classList.add("hidden");
+          mailsTabSec.classList.add("hidden");
+          settingsTabBtn.classList.add("hidden");
+          settingsTabSec.classList.add("hidden");
+
+          const activeTab = document.querySelector(".tab-btn.active");
+          if (!activeTab || ["adminTab", "mailsTab", "settingsTab"].includes(activeTab.dataset.tab)) {
             document.querySelector('.tab-btn[data-tab="slotsTab"]').click();
           }
         }
@@ -918,6 +911,8 @@
         appSec.classList.add("hidden");
         sessionBox.classList.add("hidden");
         adminTabBtn.classList.add("hidden");
+        mailsTabBtn.classList.add("hidden");
+        settingsTabBtn.classList.add("hidden");
       }
     }
 
@@ -952,12 +947,14 @@
     function renderMatches() {
       const info = document.getElementById("matchRunInfo");
       const container = document.getElementById("matchesContainer");
+      if (!info || !container) return;
+
       info.textContent = state.lastMatchRun
-        ? `Son eşleştirme: ${state.lastMatchRun}`
-        : "Henüz eşleştirme çalıştırılmadı. Cumartesi 12:00'de otomatik veya üstteki butonla manuel çalıştırabilirsiniz.";
+        ? `Son gönderim: ${state.lastMatchRun} — Eşleştirmeleri oluşturup gönderebilir veya hesapları yönetebilirsiniz.`
+        : "Eşleştirmeleri oluşturup gönderebilir, oyuncuları düzenleyebilir veya silebilirsiniz.";
 
       if (!state.matches.length) {
-        container.innerHTML = `<div class="muted">Şu an oluşturulmuş maç bulunmuyor. Aynı saat dilimini seçen en az 2 oyuncu olduğunda eşleşme oluşur.</div>`;
+        container.innerHTML = `<div class="muted">Henüz oluşturulmuş eşleşme bulunmuyor. Aynı saat dilimini seçen en az 2 oyuncu olduğunda 'Eşleştirmeleri Gönder' ile maçlar oluşturulur.</div>`;
         return;
       }
 
@@ -977,7 +974,7 @@
     function renderMails() {
       const container = document.getElementById("mailsContainer");
       if (!state.emailLogs.length) {
-        container.innerHTML = `<div class="muted">Henüz e-posta bildirimi oluşturulmadı. Önce eşleştirme çalıştırın.</div>`;
+        container.innerHTML = `<div class="muted">Henüz e-posta bildirimi oluşturulmadı. Admin Panelinden eşleştirmeleri gönderin.</div>`;
         return;
       }
 
@@ -1147,22 +1144,17 @@
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        if (btn.dataset.tab === "adminTab" && !isAdmin()) return;
+        if (["adminTab", "mailsTab", "settingsTab"].includes(btn.dataset.tab) && !isAdmin()) return;
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         const targetId = btn.dataset.tab;
-        ["slotsTab", "matchesTab", "mailsTab", "playersTab", "settingsTab", "adminTab"].forEach((id) => {
+        ["slotsTab", "playersTab", "mailsTab", "settingsTab", "adminTab"].forEach((id) => {
           document.getElementById(id).classList.toggle("hidden", id !== targetId);
         });
       });
     });
 
-    document.getElementById("goMatchesBtn").addEventListener("click", () => {
-      document.querySelector('.tab-btn[data-tab="matchesTab"]').click();
-    });
-
-    document.getElementById("runMatchBtn").addEventListener("click", () => runMatchmaking("Manuel"));
-    document.getElementById("runMatchBtnTab").addEventListener("click", () => runMatchmaking("Manuel"));
+    document.getElementById("sendMatchesBtn").addEventListener("click", sendMatches);
     document.getElementById("sendAllEmailJsBtn").addEventListener("click", sendAllEmailJs);
 
     document.getElementById("deleteTestAccountsBtn").addEventListener("click", deleteTestAccounts);
@@ -1170,6 +1162,7 @@
 
     document.getElementById("settingsForm").addEventListener("submit", (e) => {
       e.preventDefault();
+      if (!isAdmin()) return;
       state.settings = {
         emailjsServiceId: document.getElementById("emailjsServiceId").value.trim(),
         emailjsTemplateId: document.getElementById("emailjsTemplateId").value.trim(),
@@ -1183,8 +1176,6 @@
     updateSyncBadge();
     renderAll();
     initFirebase();
-    checkAutoSaturdayMatch();
-    setInterval(checkAutoSaturdayMatch, 60000);
   </script>
 </body>
 </html>
